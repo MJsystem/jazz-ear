@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>디그리 청음 퀴즈</title>
+<meta name="claude:search" content="기준 진행으로 키를 들려준 뒤 나오는 음 하나나 코드가 그 키의 몇 도인지 귀로 맞히는 청음 연습 앱. 단음 도수, 코드 하나, 4코드 진행 문제가 있고, 정답률에 따라 단계가 저절로 오르내리며, 자주 헷갈린 짝만 모아 내는 집중 모드와 답하기 전 흥얼거릴 틈, 하루 목표량이 있다. 어두운 피아노 케이스와 빨간 펠트 띠 아래 건반 그림이 화면 위를 채운다. 상대음감, 기능 청음, 이어 트레이닝이라고도 부른다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c1613">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="귀와 손">
+<style>
+nav.top{display:flex;flex-wrap:wrap;gap:0 22px;padding:0 max(5vw,16px);background:#1c1613}
+nav.top a{color:#d8cec4;text-decoration:none;padding:12px 0;font-size:15px;border-bottom:3px solid transparent}
+nav.top a[aria-current=page]{color:#fff;font-weight:700;border-color:#d9302a}
+nav.top a:focus-visible{outline:3px solid #d9302a;outline-offset:2px}
+</style>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#141110);--ink:light-dark(#191512,#f3eee8);--mut:light-dark(#6b625a,#a99f95);--line:light-dark(#e4ddd4,#2e2724);--card:light-dark(#ffffff,#1e1a18);--red:#d9302a;--case:#1c1613;--ok:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3.5vw,44px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0;font-weight:700}
+h2{font-size:22px;margin:0 0 14px}
+button,select{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:disabled{opacity:.3;cursor:default}
+select{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+header.band{padding-bottom:16px}
+header p{margin:6px 0 0;color:var(--mut)}
+header a,dialog a{color:var(--red);font-weight:600}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.q{flex:none;width:48px;height:48px;border-radius:50%;padding:0;font-size:22px;font-weight:700}
+dialog{width:min(720px,calc(100% - 24px));max-height:calc(100% - 24px);border:0;border-radius:16px;padding:20px clamp(16px,3vw,28px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#0009}
+.dh{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.dh h2{margin:0}
+dialog h3{margin:18px 0 4px}
+dialog p{margin:8px 0}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:8px 0}
+th,td{text-align:start;vertical-align:top;padding:8px 10px;word-break:keep-all;border-bottom:1px solid var(--line)}
+th{color:var(--mut);font-weight:600}
+.case{background:var(--case);color:#f3eee8;padding-top:18px}
+.goal{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:14px;font-size:15px;color:#d8cec4}
+.goal i{flex:1 1 160px;height:8px;background:#3a302b;border-radius:4px;overflow:hidden}
+.goal i span{display:block;height:100%;background:var(--red);transition:width .3s}
+.goal.full i span{background:#5fd39a}
+.top{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;margin-bottom:14px}
+#keyname{font-size:clamp(28px,4.5vw,40px);font-weight:700;line-height:1.1}
+.top span{color:#b9aea4}
+.felt{height:6px;background:var(--red);border-radius:2px 2px 0 0}
+svg#kb{display:block;width:100%;height:auto}
+.k{stroke:#2a211d;stroke-width:1}
+.w{fill:#f7f3ee}.b{fill:#120e0c}
+.w.tn{fill:#f0d6cf}.b.tn{fill:#6a2c27}
+.on{fill:#e8574d!important}.bs{fill:#a11d17!important}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;padding-block:16px 4px}
+.case button{background:#2c2420;border-color:#3d322d;color:#f3eee8}
+.case button.go{background:var(--red);border-color:var(--red);font-weight:700;padding:0 26px}
+.slots{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.slot{flex:1 1 0;max-width:150px;min-height:84px;border:2px dashed var(--line);border-radius:14px;display:grid;place-items:center;font-size:30px;font-weight:700;padding:6px;text-align:center;line-height:1.15}
+.slot.f{border-style:solid;border-color:var(--ink)}
+.slot.ok{border:2px solid var(--ok);color:var(--ok)}
+.slot.no{border:2px solid var(--red);color:var(--red)}
+.slot small{display:block;font-size:14px;font-weight:600;color:var(--mut)}
+#fb{min-height:52px;margin:6px 0 6px;font-size:17px}
+#fb b{color:var(--red)}
+#fb .g{color:var(--ok);font-weight:700}
+#sing{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin-bottom:12px;visibility:hidden}
+#sing span{display:block;height:100%;width:0;background:var(--red)}
+#sing.on{visibility:visible}
+#sing.on span{width:100%;transition:width linear var(--d,2.5s)}
+#msg{margin:0 0 12px;font-weight:600;color:var(--red);min-height:0}
+#msg:empty{display:none}
+.degs{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.degs button{min-height:72px;padding:4px 2px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15}
+.degs b{font-size:clamp(18px,3.4vw,26px)}
+.degs small{font-size:13px;color:var(--mut)}
+.row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.set{border-top:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px 28px}
+.opt label{display:block;font-weight:600;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opt p{margin:6px 0 0;color:var(--mut);font-size:14px}
+.stats{border-top:1px solid var(--line)}
+.big{display:flex;flex-wrap:wrap;gap:12px 40px;margin-bottom:18px}
+.big div{font-size:14px;color:var(--mut)}
+.big b{display:block;font-size:34px;color:var(--ink);line-height:1.1}
+h3{font-size:16px;margin:18px 0 6px}
+.bar{display:grid;grid-template-columns:5em minmax(0,1fr) 6.5em;gap:10px;align-items:center;margin:6px 0}
+.bar i{display:block;height:18px;background:var(--line);border-radius:4px;overflow:hidden}
+.bar i span{display:block;height:100%;background:var(--red)}
+.bar em{font-style:normal;color:var(--mut);font-size:14px;text-align:end}
+.conf{margin:10px 0 0;padding-left:1.2em}
+.how{background:var(--case);color:#e9e2da}
+.how ol{margin:0;padding-left:1.3em;max-width:68ch}
+.how li{margin:4px 0}
+.how h2{color:#fff}
+@media(max-width:520px){.degs{grid-template-columns:repeat(4,minmax(0,1fr))}.slot{font-size:24px;min-height:70px}}
+@media(prefers-reduced-motion:reduce){#sing.on span,.goal i span{transition:none}}
+</style>
+</head>
+<body>
+<nav class="top"><a href="./">귀와 손</a><a href="quiz.html" aria-current="page">청음 퀴즈</a><a href="drill.html">코드 드릴</a></nav>
+<header class="band"><div class="in hd">
+  <div><h1>디그리 청음</h1><p>기준 진행 1-4-5-1 다음에 나오는 음이나 코드가 몇 도인지 맞혀요. 손 연습은 <a href="drill.html">코드 드릴</a>에서 해요.</p></div>
+  <button id="qbtn" class="q" aria-label="청음 능력이 무엇인지 보기">?</button>
+</div></header>
+
+<dialog id="help" aria-labelledby="ht">
+  <div class="dh"><h2 id="ht">청음 능력이란</h2><button id="hclose" aria-label="닫기">닫기</button></div>
+  <p><b>상대음감</b>은 기준이 되는 음과의 관계로 음을 알아내는 능력 전체예요. 기준 없이 음 이름을 바로 아는 건 절대음감이에요. 상대음감 아래에 넷이 있어요.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>능력</th><th>무엇을 듣나</th><th>기준</th><th>예</th></tr></thead>
+    <tbody>
+      <tr><td><b>① 음정 청음</b></td><td>두 음 사이의 거리</td><td>바로 앞 음</td><td>도→미, 장3도</td></tr>
+      <tr><td><b>② 음 도수 청음</b><br>(기능 청음)</td><td>한 음이 키 안에서 몇 번째인지</td><td>키의 1도</td><td>C 키의 미 = 3도</td></tr>
+      <tr><td><b>③ 화음 성질 청음</b></td><td>코드 하나 안의 쌓인 모양</td><td>그 코드의 근음</td><td>메이저·마이너·7th</td></tr>
+      <tr><td><b>④ 화음 도수 청음</b><br>(진행 청음)</td><td>코드가 키 안에서 몇 번째인지</td><td>키의 1도</td><td>C 키의 Am = 6m</td></tr>
+    </tbody>
+  </table></div>
+  <h3>「도」가 두 뜻이에요</h3>
+  <p><b>3도 음정</b>은 두 음 사이 거리(①)라 키와 상관없어요. <b>3도 음·3도 화음</b>은 키 안의 세 번째 자리(②④)라 키가 바뀌면 같은 음도 다른 도수가 돼요.</p>
+  <h3>반주하려면 무엇이 중심인가</h3>
+  <p><b>④ = ② + ③</b>. 베이스 음이 몇 도인지(②)와 그 위가 메이저인지 마이너인지(③)를 합치면 몇 도 코드인지(④)가 나와요. 곡을 듣고 코드를 따는 건 결국 ④라서 중심 줄기는 <b>② → ④</b> 이고, ③은 돕는 역할, ①은 알아 두면 좋지만 반주 목표에는 돌아가는 길이에요. 귀 좋은 연주자들도 음정을 하나하나 세기보다 「집(1도)에서 어디쯤인가」로 들어요.</p>
+  <p>이 퀴즈의 단음 모드가 ②, 코드 하나·진행 4개가 ④ 예요.</p>
+</dialog>
+
+<section class="band case"><div class="in">
+  <div class="goal" id="goal"><span id="goalt">오늘 0 / 40문제</span><i><span id="goalb"></span></i><span id="streak"></span></div>
+  <div class="top"><div id="keyname">새 문제를 눌러요</div><span id="qinfo"></span></div>
+  <div class="felt"></div>
+  <svg id="kb" viewBox="0 0 580 118" role="img" aria-label="건반. 정답을 낸 뒤 문제의 음이 빨갛게, 베이스가 짙게 칠해진다"></svg>
+  <div class="ctl">
+    <button class="go" id="next">새 문제</button>
+    <button id="again">문제만 다시</button>
+    <button id="ref">기준 진행</button>
+    <button id="bass">베이스만</button>
+    <button id="tonic">1도만</button>
+  </div>
+</div></section>
+
+<section class="band"><div class="in">
+  <div class="slots" id="slots"></div>
+  <div id="fb"></div>
+  <div id="sing"><span></span></div>
+  <p id="msg"></p>
+  <div class="degs" id="degs"></div>
+  <div class="row2"><button id="undo">한 칸 지우기</button></div>
+</div></section>
+
+<section class="band set"><div class="in">
+  <h2>설정</h2>
+  <div class="grid">
+    <div class="opt"><label>문제</label><div class="seg" id="mode"></div><p>처음이면 단음부터. 단음이 3단계쯤 되면 코드로 넘어가요.</p></div>
+    <div class="opt"><label>단계</label><div class="seg" id="lv"></div><p id="lvp"></p></div>
+    <div class="opt"><label>단계 조절</label><div class="seg" id="auto"></div><p id="autop"></p></div>
+    <div class="opt"><label>헷갈린 짝만</label><div class="seg" id="focus"></div><p id="focusp">자주 틀린 두 도수만 번갈아 내요. 켜 두면 코드는 한 개씩 나와요.</p></div>
+    <div class="opt"><label>부를 틈</label><div class="seg" id="sing2"></div><p>문제 뒤 잠깐 버튼이 잠겨요. 들은 음을 흥얼거리고 1도까지 노래로 가 본 다음 답해요.</p></div>
+    <div class="opt"><label>오늘 할 양</label><div class="seg" id="goalset"></div><p>매일 조금씩이 몰아서보다 훨씬 잘 늘어요. 잠자는 동안 굳어요.</p></div>
+    <div class="opt"><label for="key">키</label><select id="key"></select><p>처음엔 C 고정으로 익히고, 쉬워지면 랜덤 키로 가요.</p></div>
+    <div class="opt"><label>코드</label><div class="seg" id="sev"></div><p>7화음은 재즈 소리예요. 3화음이 익숙해진 뒤에 켜요.</p></div>
+    <div class="opt"><label>치는 법</label><div class="seg" id="arp"></div></div>
+    <div class="opt"><label>빠르기</label><div class="seg" id="tp"></div></div>
+  </div>
+</div></section>
+
+<section class="band stats"><div class="in">
+  <h2>기록</h2>
+  <div class="big"><div>이번 판<b id="sc">0 / 0</b></div><div>연속 정답<b id="run">0</b></div><div>최근 20개 정답률<b id="rec">-</b></div></div>
+  <div id="bars"></div>
+  <div class="row2"><button id="reset">도수별 기록 지우기</button></div>
+</div></section>
+
+<section class="band how"><div class="in">
+  <h2>이렇게 들어요</h2>
+  <ol>
+    <li>기준 진행 1-4-5-1 로 키를 귀에 넣어요. 마지막 1도가 「집」이에요.</li>
+    <li>단음이면 그 음을 흥얼거리고 노래로 집까지 걸어가 봐요. 몇 걸음 걸었는지가 몇 도예요. 답을 내면 그 길을 직접 들려줘요.</li>
+    <li>코드면 베이스(가장 낮은 음)부터 따라가요. 밝으면 1·4·5, 어둡고 촉촉하면 2m·3m·6m, 5는 집으로 가고 싶은 긴장이 있어요.</li>
+    <li>틀린 뒤 숫자를 누르면 그 소리가 나와요. 내 답과 정답을 번갈아 들어 차이를 귀에 새겨요.</li>
+  </ol>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const OFF=[0,2,4,5,7,9,11];
+const KEYS=[['C',0,'C D E F G A B'],['D♭',1,'D♭ E♭ F G♭ A♭ B♭ C'],['D',2,'D E F♯ G A B C♯'],['E♭',3,'E♭ F G A♭ B♭ C D'],['E',4,'E F♯ G♯ A B C♯ D♯'],['F',5,'F G A B♭ C D E'],['G♭',6,'G♭ A♭ B♭ C♭ D♭ E♭ F'],['G',7,'G A B C D E F♯'],['A♭',8,'A♭ B♭ C D♭ E♭ F G'],['A',9,'A B C♯ D E F♯ G♯'],['B♭',10,'B♭ C D E♭ F G A'],['B',11,'B C♯ D♯ E F♯ G♯ A♯']].map(([n,pc,s])=>({n,pc,s:s.split(' ')}));
+const L3=['1','2m','3m','4','5','6m','7dim'],L7=['1M7','2m7','3m7','4M7','5⁷','6m7','7m7♭5'];
+const S3=['','m','m','','','m','dim'],S7=['maj7','m7','m7','maj7','7','m7','m7♭5'];
+const SOL=['도','레','미','파','솔','라','시'];
+const POOLS={c:{1:[1,4,5],2:[1,4,5,6],3:[1,2,3,4,5,6],4:[1,2,3,4,5,6,7]},n:{1:[1,3,5],2:[1,2,3,5],3:[1,2,3,4,5,6],4:[1,2,3,4,5,6,7]}};
+const LVT={c:['1 · 4 · 5 만. 밝은 세 코드를 구분해요.','6m 을 더해요. 첫 어두운 코드예요.','2m · 3m 까지. 대중곡 거의 전부예요.','7도까지 일곱 개 전부.'],n:['도 · 미 · 솔 (1 · 3 · 5) 만. 집의 화음 음이에요.','레 (2) 를 더해요.','파 · 라 (4 · 6) 까지.','시 (7) 까지 일곱 개 전부.']};
+const PROGS=[[[1,5,6,4],'1-5-6-4 팝 진행'],[[1,4,5,1],'1-4-5-1 기본 종지'],[[1,6,4,5],'1-6-4-5 50년대 진행'],[[6,4,1,5],'6-4-1-5'],[[4,5,3,6],'4-5-3-6 왕도 진행 (J-pop)'],[[2,5,1,1],'2-5-1 재즈 기본'],[[1,6,2,5],'1-6-2-5 턴어라운드'],[[6,2,5,1],'6-2-5-1'],[[4,5,1,6],'4-5-1-6'],[[1,5,4,1],'1-5-4-1'],[[3,6,2,5],'3-6-2-5 돌림'],[[1,4,6,5],'1-4-6-5'],[[4,1,5,6],'4-1-5-6'],[[1,4,1,5],'1-4-1-5']];
+const GOALS=[['q20','20문제'],['q40','40문제'],['m10','10분'],['m15','15분']];
+const TP={slow:1.35,mid:1,fast:.75};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let set={key:'0',mode:'note',lvs:{c:1,n:1},auto:true,focus:false,sing:true,goal:'q40',sev:false,arp:false,tp:'mid'};
+let sess={n:0,ok:0,run:0};
+let st={};
+let q=null,inp=[],done=false,timers=[],lockUntil=0,lockT=null,msg='';
+try{
+  const s0=JSON.parse(localStorage.getItem('degq.set')||'{}');
+  if(s0.lv&&!s0.lvs)s0.lvs={c:s0.lv,n:1};
+  Object.assign(set,s0);
+  st=JSON.parse(localStorage.getItem('degq.st')||'null')||{};
+}catch(e){}
+st={d:{},conf:{},n:{},nconf:{},recent:{c:[],n:[]},day:{date:'',n:0,ms:0,last:0},days:[],...st};
+const save=()=>{try{localStorage.setItem('degq.set',JSON.stringify(set));localStorage.setItem('degq.st',JSON.stringify(st))}catch(e){}};
+const T=()=>set.mode==='note'?'n':'c';
+const qT=()=>q?q.t:T();
+const lv=()=>set.lvs[T()];
+const pool=()=>POOLS[qT()][q?q.lv:lv()];
+const sev=()=>q?q.sev:set.sev;
+const lab=(d,t=qT(),s=sev())=>t==='n'?String(d):(s?L7:L3)[d-1];
+const chordOf=(k,d,s)=>{const r=[];for(let i=0;i<(s?4:3);i++)r.push((k.pc+OFF[(d-1+2*i)%7])%12);return r};
+const cname=(k,d,s)=>k.s[d-1]+(s?S7:S3)[d-1];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const tonicMidi=k=>k.pc<=6?60+k.pc:48+k.pc;
+const noteOf=(k,d)=>tonicMidi(k)+(d===8?12:OFF[d-1]);
+
+/* 건반 그림 */
+const LO=36,HI=84,W=20;
+{
+  let wi=0,ws='',bs='';
+  for(let m=LO;m<=HI;m++){
+    if(OFF.includes(m%12)){ws+=`<rect class="k w" data-m="${m}" x="${wi*W}" y="0" width="${W}" height="116" rx="2"/>`;wi++}
+    else bs+=`<rect class="k b" data-m="${m}" x="${wi*W-6}" y="0" width="12" height="70" rx="1.5"/>`;
+  }
+  $('kb').setAttribute('viewBox',`0 0 ${wi*W} 118`);
+  $('kb').innerHTML=ws+bs;
+}
+const keyEls=[...$('kb').querySelectorAll('rect')];
+function paint(notes,bass,tonicPc){
+  for(const r of keyEls){const m=+r.dataset.m;r.classList.toggle('tn',tonicPc!=null&&m%12===tonicPc);r.classList.toggle('on',!!notes&&notes.includes(m));r.classList.toggle('bs',m===bass)}
+}
+
+/* 소리: 일렉 피아노 느낌의 FM */
+let ac,out,live=[];
+function initAudio(){
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ac=new (window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.55;out.connect(c);c.connect(ac.destination)}
+  if(ac.state==='suspended')ac.resume();
+}
+function ep(m,t,dur,v){
+  const f=440*2**((m-69)/12);
+  const c=ac.createOscillator(),md=ac.createOscillator(),mg=ac.createGain(),a=ac.createGain(),h=ac.createOscillator(),hg=ac.createGain();
+  c.frequency.value=f;md.frequency.value=f;h.frequency.value=f*2;
+  const idx=m<52?.6:1.4;
+  mg.gain.setValueAtTime(f*idx,t);mg.gain.exponentialRampToValueAtTime(f*.08+.01,t+.8);
+  hg.gain.setValueAtTime(v*.12,t);hg.gain.exponentialRampToValueAtTime(.0001,t+.6);
+  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+.006);a.gain.setTargetAtTime(v*.3,t+.01,.45);a.gain.setTargetAtTime(.0001,t+dur,.12);
+  md.connect(mg);mg.connect(c.frequency);c.connect(a);h.connect(hg);hg.connect(out);a.connect(out);
+  for(const o of[c,md,h]){o.start(t);o.stop(t+dur+.9);live.push(o)}
+}
+function stopAll(){for(const o of live)try{o.stop()}catch(e){}live=[];for(const x of timers)clearTimeout(x);timers=[]}
+function voice(pcs,prev){
+  let best=null,bc=1e9;
+  for(let r=0;r<pcs.length;r++)for(let s=52;s<=72;s++){
+    if(s%12!==pcs[r])continue;
+    const n=[s];
+    for(let k=1;k<pcs.length;k++){let m=n[n.length-1]+1;while(m%12!==pcs[(r+k)%pcs.length])m++;n.push(m)}
+    if(n[0]<53||n[n.length-1]>79)continue;
+    const c=prev?n.reduce((a,x)=>a+Math.min(...prev.map(p=>Math.abs(p-x))),0):Math.abs(n.reduce((a,x)=>a+x,0)/n.length-66)*2;
+    if(c<bc){bc=c;best=n}
+  }
+  return best;
+}
+const bassOf=pc=>40+((pc-40)%12+12)%12;
+/* 재생하고 끝나는 데 걸리는 초를 돌려준다 */
+function playSeq(items){
+  initAudio();stopAll();
+  const tf=TP[set.tp];let t=ac.currentTime+.08,prev=null;const t0=t;
+  for(const it of items){
+    const dur=it.dur*tf;let shown,b=null;
+    if(it.note!=null){ep(it.note,t,dur,.24);shown=[it.note]}
+    else{
+      b=bassOf(it.pcs[0]);
+      const v=it.bassOnly?[]:voice(it.pcs,prev);if(v.length)prev=v;
+      ep(b,t,dur,.24);
+      v.forEach((m,i)=>ep(m,t+(set.arp?(i+1)*.13*tf:i*.012),dur-(set.arp?(i+1)*.13*tf:0),.15));
+      shown=v;
+    }
+    if(it.hl){const ms=(t-t0)*1000+80,s=shown,bb=b;timers.push(setTimeout(()=>paint(s,bb,q&&q.k.pc),ms))}
+    t+=dur+(it.gap||0)*tf;
+  }
+  return t-t0;
+}
+const refItems=k=>[[1,0],[4,0],[5,1],[1,0]].map(([d,s],i)=>({pcs:chordOf(k,d,!!s),dur:.8,gap:i===3?.55:0}));
+function qItems(o={}){
+  if(q.t==='n')return q.degs.map(d=>({note:noteOf(q.k,d),dur:1.5,hl:done}));
+  return q.degs.map(d=>({pcs:chordOf(q.k,d,q.sev),dur:q.degs.length>1?1.25:1.9,hl:done,...o}));
+}
+/* 단음의 집까지 가는 길: 1~4 는 내려가고 5~7 은 올라간다 */
+function resItems(d){
+  const path=[];
+  if(d<=4)for(let x=d;x>=1;x--)path.push(x);else for(let x=d;x<=8;x++)path.push(x);
+  return path.map((x,i)=>({note:noteOf(q.k,x),dur:i===path.length-1?1.1:.42,hl:1}));
+}
+
+/* 문제 */
+function pickFocus(t,p){
+  const conf=t==='n'?st.nconf:st.conf;
+  const pairs=Object.entries(conf).map(([k,n])=>[k.split('>').map(Number),n]).filter(([[a,b]])=>p.includes(a)&&p.includes(b)).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  if(!pairs.length)return null;
+  let r=Math.random()*pairs.reduce((a,x)=>a+x[1],0);
+  for(const x of pairs){r-=x[1];if(r<=0)return x[0]}
+  return pairs[0][0];
+}
+function newQ(){
+  const t=T(),L=lv(),p=POOLS[t][L];
+  const k=set.key==='r'?rnd(KEYS):KEYS[+set.key];
+  let degs,name='',pair=null;
+  msg='';
+  if(set.focus){pair=pickFocus(t,p);if(!pair)msg='아직 헷갈린 짝이 없어서 평소대로 내요.'}
+  if(pair)degs=[rnd(pair)];
+  else if(t==='c'&&set.mode==='prog'){
+    const c=PROGS.filter(([d])=>d.every(x=>p.includes(x)));
+    if(c.length&&Math.random()<.75){const x=rnd(c);degs=x[0].slice();name=x[1]}
+    else{degs=[1];while(degs.length<4){const d=rnd(p);if(d!==degs[degs.length-1])degs.push(d)}}
+  }else{
+    let d;do d=rnd(p);while(q&&q.t===t&&q.degs.length===1&&d===q.degs[0]&&Math.random()<.7);
+    degs=[d];
+  }
+  q={t,k,degs,name,pair,lv:L,sev:set.sev};inp=[];done=false;
+  paint(null,null,k.pc);
+  const dur=playSeq([...refItems(k),...qItems()]);
+  lockUntil=0;clearTimeout(lockT);
+  if(set.sing){
+    const ms=dur*1000,gap=2500;lockUntil=performance.now()+ms+gap;
+    const bar=$('sing');bar.classList.remove('on');bar.style.setProperty('--d',(ms+gap)/1000+'s');void bar.offsetWidth;bar.classList.add('on');
+    lockT=setTimeout(()=>{lockUntil=0;bar.classList.remove('on');render()},ms+gap);
+  }
+  render();
+}
+const locked=()=>performance.now()<lockUntil;
+function answer(d){
+  if(!q||!pool().includes(d))return;
+  if(done){playSeq(q.t==='n'?[{note:noteOf(q.k,d),dur:1.4,hl:1}]:[{pcs:chordOf(q.k,d,q.sev),dur:1.6,hl:1}]);return}
+  if(locked())return;
+  inp.push(d);
+  if(inp.length===q.degs.length)check();else render();
+}
+function check(){
+  done=true;let all=true;
+  const t=q.t,sd=t==='n'?st.n:st.d,sc=t==='n'?st.nconf:st.conf,rec=st.recent[t];
+  q.degs.forEach((d,i)=>{
+    const a=inp[i],r=sd[d]||(sd[d]={n:0,ok:0});r.n++;
+    if(a===d)r.ok++;else{all=false;const key=d+'>'+a;sc[key]=(sc[key]||0)+1}
+    rec.push(a===d?1:0);
+  });
+  while(rec.length>20)rec.shift();
+  sess.n++;if(all){sess.ok++;sess.run++}else sess.run=0;
+  /* 오늘 할 양 */
+  const now=Date.now(),dy=st.day;
+  if(dy.date!==today()){dy.date=today();dy.n=0;dy.ms=0;dy.last=0}
+  dy.n++;if(dy.last)dy.ms+=Math.min(now-dy.last,60000);dy.last=now;
+  if(goalPct()>=1&&!st.days.includes(dy.date)){st.days.push(dy.date);st.days=st.days.slice(-400);msg='오늘 할 양을 다 채웠어요. 더 해도 되지만, 내일 또 하는 게 더 남아요.'}
+  /* 단계 조절 */
+  if(set.auto&&rec.length>=20){
+    const r=rec.reduce((a,x)=>a+x,0)/rec.length,L=set.lvs[t];
+    if(r>=.9&&L<4){set.lvs[t]=L+1;st.recent[t]=[];msg=`최근 20개 중 ${Math.round(r*100)}% 맞혀서 ${L+1}단계로 올렸어요.`}
+    else if(r<.6&&L>1){set.lvs[t]=L-1;st.recent[t]=[];msg=`최근 20개 정답률이 ${Math.round(r*100)}% 라 ${L-1}단계로 내렸어요. 다지고 다시 올라가요.`}
+  }
+  save();render();
+  if(t==='n')playSeq(resItems(q.degs[0]));
+  else{const last=q.degs[q.degs.length-1],c=chordOf(q.k,last,q.sev);paint(voice(c,null),bassOf(c[0]),q.k.pc)}
+}
+function goalPct(){
+  const g=set.goal,dy=st.day.date===today()?st.day:{n:0,ms:0};
+  return g[0]==='q'?dy.n/+g.slice(1):dy.ms/60000/+g.slice(1);
+}
+function streak(){
+  const s=new Set(st.days);let n=0;const d=new Date();
+  if(!s.has(today()))d.setDate(d.getDate()-1);
+  for(;;){const k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');if(!s.has(k))break;n++;d.setDate(d.getDate()-1)}
+  return n;
+}
+
+/* 화면 */
+function render(){
+  const t=qT(),s=sev(),p=pool(),lk=locked();
+  const dy=st.day.date===today()?st.day:{n:0,ms:0},g=set.goal,pc=Math.min(1,goalPct());
+  $('goalt').textContent=g[0]==='q'?`오늘 ${dy.n} / ${g.slice(1)}문제`:`오늘 ${Math.floor(dy.ms/60000)} / ${g.slice(1)}분`;
+  $('goalb').style.width=pc*100+'%';$('goal').classList.toggle('full',pc>=1);
+  const sk=streak();$('streak').textContent=sk?`${sk}일 연속`:'';
+  $('keyname').textContent=q?`${q.k.n} 메이저`:'새 문제를 눌러요';
+  $('qinfo').textContent=q?[(q.t==='n'?'단음':q.degs.length>1?'진행 4개 · 순서대로 눌러요':'코드 하나'),`${q.lv}단계`,q.pair?`헷갈린 짝 ${lab(q.pair[0])} ↔ ${lab(q.pair[1])}`:''].filter(Boolean).join(' · '):'키가 정해지면 그 키의 1도 음에 옅은 색이 들어가요.';
+  const n=q?q.degs.length:(set.mode==='prog'&&!set.focus?4:1);
+  let h='';
+  for(let i=0;i<n;i++){
+    const a=inp[i];let cls='slot',txt=a?lab(a):'·',sub='';
+    if(a)cls+=' f';
+    if(done){const d=q.degs[i];cls+=a===d?' ok':' no';const nm=q.t==='n'?`${SOL[d-1]} · ${q.k.s[d-1]}`:cname(q.k,d,q.sev);sub=`<small>${a===d?'':'정답 '+lab(d)+' · '}${nm}</small>`}
+    h+=`<div class="${cls}">${txt}${sub}</div>`;
+  }
+  $('slots').innerHTML=h;
+  let fb='숫자를 누르거나 키보드 1~7 을 쳐요. 스페이스는 다시 듣기, 엔터는 다음 문제예요.';
+  if(q&&!done)fb=lk?(q.t==='n'?'흥얼거려요. 그 음에서 노래로 도(1)까지 걸어가 봐요.':'흥얼거려요. 베이스 음을 부르고 도(1)까지 걸어가 봐요.'):inp.length?`${inp.length} / ${n} 칸 골랐어요.`:(q.t==='n'?'몇 도인지 눌러요.':'들은 대로 눌러요. 헷갈리면 「베이스만」으로 낮은 음부터 따라가요.');
+  if(done){
+    const ok=q.degs.every((d,i)=>inp[i]===d);
+    const names=q.t==='n'?`${q.degs[0]}도 ${SOL[q.degs[0]-1]} (${q.k.s[q.degs[0]-1]})`:q.degs.map(d=>cname(q.k,d,q.sev)).join(' → ');
+    fb=(ok?'<span class="g">맞았어요.</span> ':'<b>아쉬워요.</b> ')+`${q.k.n} 키에서 ${names}`+(q.name?` · ${q.name}`:'')+(q.t==='n'?'. 지금 집까지 가는 길을 들려줘요.':'. 숫자를 누르면 그 코드를 들어 볼 수 있어요.');
+  }
+  $('fb').innerHTML=fb;
+  $('msg').textContent=msg;
+  $('degs').innerHTML=[1,2,3,4,5,6,7].map(d=>{
+    const sm=t==='n'?SOL[d-1]+(q?' · '+q.k.s[d-1]:''):(q?cname(q.k,d,q.sev):'&nbsp;');
+    return`<button data-d="${d}" ${p.includes(d)&&!(lk&&!done)?'':'disabled'}><b>${lab(d)}</b><small>${sm}</small></button>`;
+  }).join('');
+  $('undo').disabled=!q||done||!inp.length;
+  ['again','ref','tonic'].forEach(id=>$(id).disabled=!q);
+  $('bass').disabled=!q||q.t==='n';
+  $('next').textContent=q&&!done?'건너뛰기':'새 문제';
+  renderSet();renderStats();
+}
+function seg(id,opts,cur,fn){
+  $(id).innerHTML=opts.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(v)===String(cur)}">${t}</button>`).join('');
+  $(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);save();render()}};
+}
+const resetQ=()=>{q=null;inp=[];done=false;msg='';stopAll();clearTimeout(lockT);lockUntil=0;$('sing').classList.remove('on');paint(null,null,null)};
+function renderSet(){
+  const t=T();
+  seg('mode',[['note','단음'],['one','코드 하나'],['prog','진행 4개']],set.mode,v=>{set.mode=v;resetQ()});
+  seg('lv',[1,2,3,4].map(v=>[v,v+'단계']),lv(),v=>{set.lvs[t]=+v;st.recent[t]=[];resetQ()});
+  $('lvp').textContent=(t==='n'?'단음 ':'코드 ')+LVT[t][lv()-1];
+  seg('auto',[['1','자동'],['0','직접']],set.auto?'1':'0',v=>{set.auto=v==='1'});
+  $('autop').textContent=set.auto?'최근 20개 중 90% 넘게 맞히면 한 단계 올리고, 60% 밑이면 내려요. 70~85% 가 가장 빨리 느는 구간이에요.':'단계를 직접 정해요.';
+  seg('focus',[['0','끄기'],['1','켜기']],set.focus?'1':'0',v=>{set.focus=v==='1';resetQ()});
+  seg('sing2',[['1','켜기'],['0','끄기']],set.sing?'1':'0',v=>{set.sing=v==='1'});
+  seg('goalset',GOALS,set.goal,v=>{set.goal=v});
+  seg('sev',[['0','3화음'],['1','7화음']],set.sev?'1':'0',v=>{set.sev=v==='1';resetQ()});
+  seg('arp',[['0','한꺼번에'],['1','아르페지오']],set.arp?'1':'0',v=>{set.arp=v==='1'});
+  seg('tp',[['slow','느리게'],['mid','보통'],['fast','빠르게']],set.tp,v=>{set.tp=v});
+}
+function group(title,sd,sc,labs){
+  const ds=[1,2,3,4,5,6,7].filter(d=>sd[d]&&sd[d].n);
+  if(!ds.length)return'';
+  const cf=Object.entries(sc).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  return`<h3>${title}</h3>`+ds.map(d=>{const r=sd[d],pc=Math.round(r.ok/r.n*100);return`<div class="bar"><b>${labs[d-1]}</b><i><span style="width:${pc}%"></span></i><em>${pc}% · ${r.n}번</em></div>`}).join('')+
+    (cf.length?`<ol class="conf">${cf.map(([k,n])=>{const[a,b]=k.split('>');return`<li>${labs[a-1]} 를 ${labs[b-1]} 로 들은 적 ${n}번</li>`}).join('')}</ol>`:'');
+}
+function renderStats(){
+  $('sc').textContent=`${sess.ok} / ${sess.n}`;$('run').textContent=sess.run;
+  const rec=st.recent[T()];$('rec').textContent=rec.length?Math.round(rec.reduce((a,x)=>a+x,0)/rec.length*100)+'%':'-';
+  const h=group('단음',st.n,st.nconf,SOL.map((s,i)=>`${i+1} ${s}`))+group('코드',st.d,st.conf,L3);
+  $('bars').innerHTML=h||'<p>아직 기록이 없어요. 문제를 풀면 도수마다 정답률과 헷갈린 짝이 쌓여요.</p>';
+}
+$('key').innerHTML='<option value="r">랜덤 키</option>'+KEYS.map((k,i)=>`<option value="${i}">${k.n} 메이저</option>`).join('');
+$('key').onchange=e=>{set.key=e.target.value;save();resetQ();render()};
+$('degs').onclick=e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.d)};
+$('next').onclick=newQ;
+$('qbtn').onclick=()=>{try{$('help').showModal()}catch(e){$('help').setAttribute('open','')}};
+$('hclose').onclick=()=>$('help').close();
+$('help').addEventListener('click',e=>{if(e.target===$('help'))$('help').close()});
+$('again').onclick=()=>q&&playSeq(qItems());
+$('ref').onclick=()=>q&&playSeq(refItems(q.k).map(x=>({...x,gap:0})));
+$('bass').onclick=()=>q&&q.t==='c'&&playSeq(qItems({bassOnly:true}));
+$('tonic').onclick=()=>q&&playSeq(q.t==='n'?[{note:noteOf(q.k,1),dur:1.4}]:[{pcs:chordOf(q.k,1,false),dur:1.6}]);
+$('undo').onclick=()=>{inp.pop();render()};
+$('reset').onclick=e=>{const b=e.currentTarget;if(b.dataset.c){Object.assign(st,{d:{},conf:{},n:{},nconf:{},recent:{c:[],n:[]}});save();delete b.dataset.c;b.textContent='도수별 기록 지우기';render()}else{b.dataset.c=1;b.textContent='한 번 더 누르면 지워져요'}};
+addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('select')||$('help').open)return;
+  if(/^[1-7]$/.test(e.key)){answer(+e.key)}
+  else if(e.key===' '){e.preventDefault();if(q)playSeq(qItems())}
+  else if(e.key==='Enter'){if(e.target.tagName==='BUTTON')return;e.preventDefault();if(!q||done)newQ();else playSeq(refItems(q.k))}
+  else if(e.key==='Backspace'&&q&&!done){inp.pop();render()}
+});
+window.claude?.hot?.snapshot?.(()=>({set,sess}));
+const boot=d=>{if(d&&d.set)Object.assign(set,d.set);if(d&&d.sess)sess=d.sess;$('key').value=set.key;render()};
+window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
+}
+</script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>

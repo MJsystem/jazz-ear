@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>귀와 손</title>
+<meta name="description" content="듣는 곡에 바로 코드로 반주하는 귀와 손을 기르는 피아노 연습 앱. 디그리 청음 퀴즈와 12키 코드 드릴.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c1613">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="귀와 손">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#141110);--ink:light-dark(#191512,#f3eee8);--mut:light-dark(#6b625a,#a99f95);--line:light-dark(#e4ddd4,#2e2724);--card:light-dark(#ffffff,#1e1a18);--red:#d9302a;--case:#1c1613}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+.case{background:var(--case);color:#f3eee8;padding-bottom:0}
+h1{font-size:clamp(36px,6vw,52px);line-height:1.05;margin:0}
+.case p{color:#cfc5bb;margin:10px 0 24px;max-width:60ch}
+.felt{height:6px;background:var(--red)}
+svg{display:block;width:100%;height:auto}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}
+.cards a{display:block;color:inherit;text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+.cards a:hover{border-color:var(--ink)}
+.cards a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.cards b{display:block;font-size:26px;line-height:1.2}
+.cards span{display:block;color:var(--red);font-weight:600;margin-bottom:6px}
+.cards p{margin:8px 0 0;color:var(--mut)}
+h2{font-size:22px;margin:0 0 10px}
+ol{margin:0;padding-left:1.3em;max-width:68ch}
+li{margin:4px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<section class="band case"><div class="in">
+  <h1>귀와 손</h1>
+  <p>무슨 곡을 듣든 맞는 코드로 반주하려면, 귀는 「집(1도)에서 몇 도인가」를 듣고 손은 코드 이름을 보자마자 모양을 잡아야 해요.</p>
+  <svg viewBox="0 0 700 90" aria-hidden="true" id="kb"></svg>
+</div><div class="felt"></div></section>
+
+<section class="band"><div class="in cards">
+  <a href="quiz.html"><span>귀</span><b>디그리 청음 퀴즈</b><p>기준 진행 다음에 나오는 음 하나나 코드가 몇 도인지 맞혀요. 단음 → 코드 → 진행 순서로 올라가요.</p></a>
+  <a href="drill.html"><span>손</span><b>12키 코드 드릴</b><p>코드 이름이나 키·도수를 보고 건반으로 바로 잡아요. 느린 코드가 더 자주 나와요.</p></a>
+</div></section>
+
+<section class="band"><div class="in two">
+  <div><h2>하루 순서</h2><ol>
+    <li>청음 퀴즈 10분. 오늘 할 양 막대를 채워요.</li>
+    <li>코드 드릴 5분. 느린 10개 막대가 짧아지는 걸 봐요.</li>
+    <li>좋아하는 곡 4마디를 틀고 베이스를 흥얼거려 숫자로 적어 봐요.</li>
+  </ol></div>
+  <div><h2>아이폰에서</h2><ol>
+    <li>사파리 공유 버튼 › 「홈 화면에 추가」 하면 앱처럼 열리고, 인터넷 없이도 돼요.</li>
+    <li>피아노(FP-30X)로 드릴을 하려면 Web MIDI 를 지원하는 브라우저 앱에서 드릴 주소를 열어요. 자세한 건 드릴 아래에 있어요.</li>
+    <li>기록은 연 앱마다 따로 남아요. 드릴은 그 앱에서만 쓰는 게 편해요.</li>
+  </ol></div>
+</div></section>
+<script>
+{
+  const OFF=[0,2,4,5,7,9,11],on=[60,64,67,72,76,79];let w=0,ws='',bs='';
+  for(let m=48;m<=83;m++){const hi=on.includes(m);
+    if(OFF.includes(m%12)){ws+=`<rect x="${w*33.3}" y="0" width="33.3" height="90" rx="2" fill="${hi?'#e8574d':'#f7f3ee'}" stroke="#2a211d"/>`;w++}
+    else bs+=`<rect x="${w*33.3-10}" y="0" width="20" height="54" rx="2" fill="${hi?'#e8574d':'#120e0c'}"/>`}
+  document.getElementById('kb').innerHTML=ws+bs;
+  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
