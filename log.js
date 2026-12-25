@@ -48,7 +48,7 @@ window.earLog = (() => {
   async function connect(token) {
     put(TK, token);
     const o = load(), read = (k) => { try { return JSON.parse(get(k) || "null") } catch (e) { return null } };
-    o.err = ""; pack(o, { snap: { drill: read("drill.st"), quiz: read("degq.st") } }); store(o);
+    o.err = ""; pack(o, { snap: { drill: read("drill.st"), quiz: read("degq.st"), course: read("course.st"), ear: read("ear.st") } }); store(o);
     await flush();
     if (/열쇠/.test(load().err)) { const x = load(); x.out = x.out.filter((b) => !b.body.snap); store(x); put(TK, null) }
     draw();

@@ -12,101 +12,11 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="귀와 손">
-<style>
-nav.top{display:flex;flex-wrap:wrap;gap:0 22px;padding:0 max(5vw,16px);background:#1c1613}
-nav.top a{color:#d8cec4;text-decoration:none;padding:12px 0;font-size:15px;border-bottom:3px solid transparent}
-nav.top a[aria-current=page]{color:#fff;font-weight:700;border-color:#d9302a}
-:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#141110);--ink:light-dark(#191512,#f3eee8);--mut:light-dark(#6b625a,#a99f95);--line:light-dark(#e4ddd4,#2e2724);--card:light-dark(#ffffff,#1e1a18);--red:#d9302a;--case:#1c1613;--ok:light-dark(#1f7a4d,#5fd39a)}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
-.band{padding-block:clamp(20px,3.5vw,44px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
-.in{max-width:1000px;margin:0 auto}
-.case{background:var(--case);color:#f3eee8}
-h1{font-size:clamp(28px,4.6vw,42px);line-height:1.1;margin:0}
-h2{font-size:22px;margin:0 0 12px}
-button{font:inherit;color:inherit;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);padding:0 18px;cursor:pointer}
-button:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-button:disabled{opacity:.45;cursor:default}
-.case button{background:#2c2420;border-color:#3d322d;color:#f3eee8}
-button.go,.case button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;font-size:19px;min-height:58px;padding:0 30px}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-.midi{font-size:15px;color:#d8cec4;margin-bottom:18px}
-.midi i{width:10px;height:10px;border-radius:50%;background:#6b5e57;flex:none}
-.midi.on i{background:#5fd39a}
-.today{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:end}
-@media(max-width:640px){.today{grid-template-columns:1fr}}
-.today p{color:#cfc5bb;margin:8px 0 18px;max-width:52ch}
-.nums{display:flex;gap:28px;flex-wrap:wrap}
-.nums div{color:#cfc5bb;font-size:14px}
-.nums b{display:block;font-size:36px;line-height:1.1;color:#f3eee8}
-.pips{display:flex;gap:6px;margin-top:8px}
-.pips i{width:34px;height:10px;border-radius:5px;background:#3d322d}
-.pips i.f{background:#5fd39a}
-/* 길 */
-.ch{margin:0 0 34px}
-.ch>p{margin:-6px 0 16px;color:var(--mut)}
-.unit{display:grid;grid-template-columns:78px minmax(0,1fr);gap:16px;align-items:center;padding:10px 0;position:relative}
-.unit:not(:last-child)::after{content:"";position:absolute;left:37px;top:calc(50% + 41px);height:calc(100% - 82px + 1px);min-height:8px;width:4px;background:var(--line)}
-.node{width:78px;height:78px;border-radius:50%;padding:0;border:5px solid var(--line);background:var(--card);display:grid;place-items:center}
-.node svg{width:36px;height:36px;display:block}
-.unit.done .node{border-color:var(--ok)}
-.unit.now .node{border-color:var(--red)}
-.unit.lock{opacity:.5}
-.unit b{font-size:19px;display:block;line-height:1.3}
-.unit span{color:var(--mut);font-size:15px}
-.unit .row{margin-top:8px}
-.unit.now button.go{min-height:48px;font-size:16px;padding:0 20px}
-.steps{display:inline-flex;gap:5px;margin-left:8px;vertical-align:middle}
-.steps i{width:18px;height:7px;border-radius:4px;background:var(--line)}
-.steps i.f{background:var(--ok)}
-/* 기억 */
-.mem{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-bottom:18px}
-.mem div{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--card);font-size:14px;color:var(--mut)}
-.mem b{display:block;font-size:18px;color:var(--ink)}
-.mem u{text-decoration:none;display:inline-flex;gap:3px;margin-left:6px}
-.mem u i{width:8px;height:8px;border-radius:50%;background:var(--line)}
-.mem u i.f{background:var(--ok)}
-.line{border-top:1px solid var(--line)}
-.why li{margin:6px 0;max-width:72ch}
-.why a{color:inherit}
-/* 레슨 */
-#play{min-height:100dvh;display:flex;flex-direction:column}
-#play .in{width:100%}
-.pbar{flex:1;height:14px;border-radius:7px;background:#3d322d;overflow:hidden}
-.pbar i{display:block;height:100%;width:0;background:#5fd39a;transition:width .3s}
-.ask{color:#cfc5bb;font-size:clamp(18px,2.6vw,24px);margin-top:26px}
-.big{font-size:clamp(60px,12vw,120px);font-weight:700;line-height:1.05;min-height:1.05em;overflow-wrap:anywhere}
-.big.seq{display:flex;flex-wrap:wrap;gap:12px;font-size:clamp(28px,6vw,54px)}
-.big.seq span{padding:4px 16px;border-radius:12px;background:#2c2420;color:#cfc5bb}
-.big.seq span.n{background:#f3eee8;color:#1c1613}
-.big.seq span.k{background:#1f5c3f;color:#d9f5e6}
-.sub{min-height:58px;font-size:18px;color:#f3eee8;margin:8px 0 12px}
-.tbar{height:6px;background:#3d322d;border-radius:3px;overflow:hidden;margin-bottom:12px}
-.tbar i{display:block;height:100%;width:100%;background:#e0a83a;transform-origin:left}
-.tbar i.run{animation:shrink var(--t) linear forwards}
-@keyframes shrink{to{transform:scaleX(0)}}
-svg.kb{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none;border-top:6px solid var(--red)}
-.k{stroke:#2a211d;stroke-width:1;cursor:pointer}
-.w{fill:#f7f3ee}.b{fill:#120e0c}
-.ans{fill:#7fc8a4!important}.on{fill:#e8574d!important}.good .on{fill:#3fae78!important}
-.msg{min-height:58px;margin:14px 0;font-size:18px}
-.msg.bad{color:#ffb3a8}.msg.ok{color:#5fd39a;font-weight:700}
-.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
-.opts button{font-size:22px;font-weight:700;min-height:62px}
-.opts button.r{background:#1f5c3f}.opts button.x{background:#6b2620}
-#end h1{margin:20px 0 6px}
-#end ul{list-style:none;margin:18px 0;padding:0;max-width:560px}
-#end li{display:flex;justify-content:space-between;gap:16px;padding:9px 0;border-bottom:1px solid #3d322d}
-#end li b{color:#5fd39a}
-#end .nums{margin:20px 0}
-@media(prefers-reduced-motion:reduce){.pbar i{transition:none}}
-</style>
+<link rel="stylesheet" href="course.css">
 </head>
 <body>
 <main id="home">
-<nav class="top"><a href="./">귀와 손</a><a href="course.html" aria-current="page">코드 코스</a><a href="quiz.html">청음 퀴즈</a><a href="drill.html">자유 드릴</a><a href="voicing.html">보이싱</a></nav>
+<nav class="top"><a href="./">귀와 손</a><a href="ear.html">청음 코스</a><a href="course.html" aria-current="page">코드 코스</a><a href="quiz.html">자유 퀴즈</a><a href="drill.html">자유 드릴</a><a href="voicing.html">보이싱</a></nav>
 <section class="band case"><div class="in">
   <div class="row midi" data-midi><i></i><span></span><button>MIDI 건반 연결</button></div>
   <div class="today">
@@ -124,7 +34,7 @@ svg.kb{display:block;width:100%;height:auto;touch-action:manipulation;user-selec
 <section class="band line why"><div class="in">
   <h2>왜 이렇게 짰나</h2>
   <ul>
-    <li><b>메이저 먼저, 손 모양끼리.</b> 메이저 12개를 흰·검 모양이 같은 것끼리 세 개씩 익혀요. 피아노 교사들이 많이 쓰는 묶음이에요. 이 묶음이 더 빠르다는 비교 실험은 찾지 못해서, 내 기록으로 확인하며 가요.</li>
+    <li><b>메이저 먼저, 검은건반 개수로.</b> 흰건반만 → 1개 → 2개 → 검은건반만. 코드 이름을 보고 검은건반이 몇 개인지부터 떠올리면 자리가 좁혀져요. 어떤 묶음이 더 빠른지 비교한 실험은 찾지 못해서, 내 기록으로 확인하며 가요.</li>
     <li><b>나머지는 한 음만 바꿔서.</b> 마이너는 가운데 음, sus4 도 가운데 음, 7 은 얹는 음 하나만 새로 배워요.</li>
     <li><b>처음엔 묶어서, 그다음엔 섞어서.</b> 섞어 하면 그날은 더 틀려도 나중에 더 남는다는 연구가 많아요. 다만 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4989027">음악 연습 연구</a>의 결과는 엇갈려요.</li>
     <li><b>한 번에 몰지 않고 여러 날.</b> 하루에 세 번 맞힌 것보다 사흘에 한 번씩 맞힌 쪽이 1주 뒤 훨씬 많이 남았어요(26% 대 68%, <a href="https://journals.sagepub.com/doi/full/10.1177/09637214221100484">Rawson 등</a>).</li>
@@ -188,20 +98,19 @@ function item(kind,rn,q){
   IT[id]=it;return id;
 }
 const G=(k,q,s)=>s.split(' ').map(r=>item(k,r,q));
-const W3='C F G',B3='D E A',D3='D♭ E♭ A♭',O3='G♭ B♭ B';
 const CH=[
-  {t:'1장 메이저',p:'모든 코드의 뿌리예요. 손 모양이 같은 것끼리 세 개씩.',u:[
-    ['M1','흰 · 흰 · 흰',G('c','M',W3)],['M2','흰 · 검 · 흰',G('c','M',B3)],['M3','검 · 흰 · 검',G('c','M',D3)],['M4','따로 외우는 셋',G('c','M',O3)],['MX','메이저 12개 섞기',null]]},
+  {t:'1장 메이저',p:'모든 코드의 뿌리예요. 검은건반이 몇 개 드는지로 묶었어요.',u:[
+    ['M1','흰건반만',G('c','M','C F G')],['M2b','검은건반 1개',G('c','M','D E A B♭')],['M3b','검은건반 2개',G('c','M','D♭ E♭ A♭ B')],['M4b','검은건반만',G('c','M','G♭')],['MX','메이저 12개 섞기',null]]},
   {t:'2장 마이너',p:'메이저에서 가운데 음 하나만 반음 내려요.',u:[
-    ['m1','흰 · 흰 · 흰',G('c','m','A D E')],['m2','흰 · 검 · 흰',G('c','m','C F G')],['m3','검 · 흰 · 검',G('c','m','C♯ F♯ G♯')],['m4','따로 외우는 셋',G('c','m','E♭ B♭ B')],['mX','메이저와 마이너 섞기',null]]},
+    ['m1','흰건반만',G('c','m','A D E')],['m2b','검은건반 1개',G('c','m','C F G B')],['m3b','검은건반 2개',G('c','m','C♯ F♯ G♯ B♭')],['m4b','검은건반만',G('c','m','E♭')],['mX','메이저와 마이너 섞기',null]]},
   {t:'3장 펼치기와 자리바꿈',p:'아는 코드를 반주답게 잡아요. 새로 외울 음은 없어요.',u:[
     ['s1','펼치기: 메이저',G('s','M','C F G D E A')],['s2','펼치기: 마이너',G('s','m','A D E C F G')],['b1','자리바꿈: G/B 같은 코드',G('b','M','C F G D E A')],['sX','펼치기와 자리바꿈 섞기',null]]},
   {t:'4장 7화음',p:'아는 코드에 음 하나를 얹어요. 끝 음(5음)은 빼도 맞아요.',u:[
-    ['d1','7: 흰건반 근음',G('c','7','C F G D E A')],['d2','7: 나머지',G('c','7','D♭ E♭ A♭ G♭ B♭ B')],['n1','m7: 흰건반 근음',G('c','m7','A D E C F G')],['n2','m7: 나머지',G('c','m7','C♯ F♯ G♯ E♭ B♭ B')],['j1','maj7: 흰건반 근음',G('c','M7','C F G D E A')],['j2','maj7: 나머지',G('c','M7','D♭ E♭ A♭ G♭ B♭ B')],['7X','7화음 섞기',null]]},
+    ['d1b','7: 검은건반 0~1개',G('c','7','G C F D E A')],['d2b','7: 검은건반 2개',G('c','7','D♭ B♭ B')],['d3b','7: 검은건반 3개',G('c','7','E♭ A♭ G♭')],['n1b','m7: 검은건반 0~1개',G('c','m7','A D E G B')],['n2b','m7: 검은건반 2개',G('c','m7','C F C♯ F♯')],['n3b','m7: 검은건반 3개부터',G('c','m7','G♯ B♭ E♭')],['j1b','maj7: 검은건반 0~1개',G('c','M7','C F G B♭')],['j2b','maj7: 검은건반 2개',G('c','M7','D E A D♭ E♭ A♭')],['j3b','maj7: 검은건반 3개',G('c','M7','G♭ B')],['7X','7화음 섞기',null]]},
   {t:'5장 풍성하게',p:'악보의 G 를 보고 살짝 꾸밀 때 쓰는 코드예요.',u:[
-    ['a1','add9: 흰건반 근음',G('c','add9','C F G D E A')],['a2','add9: 나머지',G('c','add9','D♭ E♭ A♭ G♭ B♭ B')],['o1','sus4',G('c','sus4','C F G D E A')],['i1','dim',G('c','dim','B F♯ C♯')],['aX','전부 섞기',null]]}
+    ['a1b','add9: 검은건반 0~1개',G('c','add9','C F G D A B♭')],['a2b','add9: 검은건반 2개',G('c','add9','E E♭')],['a3b','add9: 검은건반 3개부터',G('c','add9','D♭ A♭ B G♭')],['o1','sus4',G('c','sus4','C F G D E A')],['i1','dim',G('c','dim','B F♯ C♯')],['aX','전부 섞기',null]]}
 ];
-const UN=[];for(const c of CH)c.u=c.u.map(([id,t,ids])=>{const mix=!ids,u={id,t,mix,ids:ids||c.u.flatMap(x=>x[2]||[]),L:mix?['섞기','확인']:['만나기','섞기','빠르게','확인'],i:UN.length};if(id==='mX')u.ids=[...UN[4].ids,...u.ids];UN.push(u);return u});
+const UN=[];for(const c of CH)c.u=c.u.map(([id,t,ids])=>{const mix=!ids,u={id,t,mix,ids:ids||c.u.flatMap(x=>x[2]||[]),L:mix?['섞기','확인']:ids.length<3?['만나기','확인']:['만나기','섞기','빠르게','확인'],i:UN.length};if(id==='mX')u.ids=[...UN[4].ids,...u.ids];UN.push(u);return u});
 
 /* 기록 */
 const DAY=864e5,two=n=>String(n).padStart(2,'0');
@@ -212,6 +121,12 @@ let st;
 try{st={...NEWST(),...JSON.parse(localStorage.getItem('course.st')||'null')}}catch(e){st=NEWST()}
 /* 자유 드릴에서 친 시간을 처음 한 번 가져와 느린 코드를 먼저 다룬다 */
 if(!st.seed){st.seed=1;try{const c=JSON.parse(localStorage.getItem('drill.st')||'{}').c||{};for(const[n,a]of Object.entries(c)){const it=IT['c:'+n];if(it&&a.length)st.i[it.id]={t:a.slice(-8),h:.5,last:Date.now()-DAY/2,days:[],n:a.length}}}catch(e){}}
+/* 2026-12-26 손 모양 묶음에서 검은건반 개수 묶음으로. 옛 단원에서 끝낸 코드가 다 들어 있는 새 단원은 끝낸 것으로 옮긴다 */
+if(!st.grp2){
+  st.grp2=1;const O={M2:'M:D E A',M3:'M:D♭ E♭ A♭',M4:'M:G♭ B♭ B',m2:'m:C F G',m3:'m:C♯ F♯ G♯',m4:'m:E♭ B♭ B',d1:'7:C F G D E A',d2:'7:D♭ E♭ A♭ G♭ B♭ B',n1:'m7:A D E C F G',n2:'m7:C♯ F♯ G♯ E♭ B♭ B',j1:'M7:C F G D E A',j2:'M7:D♭ E♭ A♭ G♭ B♭ B',a1:'add9:C F G D E A',a2:'add9:D♭ E♭ A♭ G♭ B♭ B'},had=new Set(),met=new Set();
+  for(const[u,s]of Object.entries(O)){const l=st.u[u]||0,[q,r]=s.split(':');for(const x of r.split(' ')){if(l>=4)had.add('c:'+x+Q[q].s);if(l>0)met.add('c:'+x+Q[q].s)}}
+  for(const u of UN)if(u.id.endsWith('b')&&!(u.id in st.u)){if(u.ids.every(x=>had.has(x)))st.u[u.id]=u.L.length;else if(u.ids.slice(0,3).every(x=>met.has(x)))st.u[u.id]=1}
+}
 const save=()=>{try{localStorage.setItem('course.st',JSON.stringify(st))}catch(e){}};
 const rec=id=>st.i[id];
 const recall=id=>{const r=rec(id);return r?2**(-(Date.now()-r.last)/DAY/r.h):0};
@@ -269,7 +184,10 @@ function meet(ids){
 }
 function lesson(u,l){
   const old=known().filter(x=>!u.ids.includes(x)),ids=u.ids,kind=u.L[l],one=x=>({ty:!midiOn&&Math.random()<.5&&IT[x].kind==='c'?'name':IT[x].n.length===3&&IT[x].kind==='c'?'mid':'play',id:x});
-  if(kind==='만나기'){const a=ids.slice(0,3);return[...meet(a),...apart([...shuf(a).map(one),...draw(a,4).map(P),...draw(old,2).map(P)])]}
+  /* 코드가 한두 개뿐인 단원은 같은 것만 이어지지 않게 배운 코드를 더 섞는다 */
+  const few=ids.length<3;
+  if(few&&kind==='확인')return apart(shuf([...ids.flatMap(x=>Array(ids.length>1?3:4).fill(x)),...draw(old,8)]).map(P));
+  if(kind==='만나기'){const a=ids.slice(0,3);return[...meet(a),...apart(shuf([...a.map(one),...draw(a,few?3:4).map(P),...draw(old,few?6:2).map(P)]))]}
   if(kind==='확인'){const a=[];while(a.length<(u.mix?12:Math.max(9,ids.length)))a.push(...shuf(ids).slice(0,(u.mix?12:Math.max(9,ids.length))-a.length));return apart([...a,...draw(old,Math.min(3,old.length))].map(P))}
   if(kind==='섞기'){
     const b=ids.slice(3),fresh=!u.mix&&b.length;

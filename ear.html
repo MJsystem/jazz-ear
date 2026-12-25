@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>청음 코스</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c1613">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="귀와 손">
+<link rel="stylesheet" href="course.css">
+<style>
+.lvl{color:#cfc5bb;font-size:15px;margin:0 0 16px}
+.node em{font-style:normal;font-weight:700;font-size:20px}
+#opts{grid-template-columns:repeat(auto-fit,minmax(92px,1fr));margin-top:18px}
+#opts button{font-size:30px;min-height:78px;line-height:1.1}
+#opts small{display:block;font-size:14px;font-weight:400;color:#cfc5bb}
+.slots{display:flex;flex-wrap:wrap;gap:10px}
+.slots span{min-width:76px;text-align:center;padding:4px 12px;border-radius:12px;background:#2c2420;font-size:clamp(28px,6vw,48px)}
+.slots span.r{background:#1f5c3f}.slots span.x{background:#6b2620}
+.slots small{display:block;font-size:14px;font-weight:400;line-height:1.3}
+.k.bs{fill:#9c1f1a!important}.k.tn{stroke:#e0a83a;stroke-width:3}
+</style>
+</head>
+<body>
+<main id="home">
+<nav class="top"><a href="./">귀와 손</a><a href="ear.html" aria-current="page">청음 코스</a><a href="course.html">코드 코스</a><a href="quiz.html">자유 퀴즈</a><a href="drill.html">자유 드릴</a><a href="voicing.html">보이싱</a></nav>
+<section class="band case"><div class="in">
+  <div class="row midi" data-midi><i></i><span></span><button>MIDI 건반 연결</button></div>
+  <div class="today">
+    <div><h1 id="tt"></h1><p id="tp"></p><p class="lvl" id="lv"></p><div class="row"><button class="go" id="start"></button></div></div>
+    <div><div class="nums"><div>연속<b id="stk"></b><span id="fz"></span></div><div>알아듣는 소리<b id="mst"></b></div></div>
+      <div class="pips" id="pips" role="img"></div></div>
+  </div>
+</div></section>
+<section class="band"><div class="in" id="path"></div></section>
+<section class="band line stats"><div class="in">
+  <h2>무엇이 들리나</h2>
+  <p style="max-width:70ch;color:var(--mut);margin-top:0">퍼센트는 최근 10번 중 한 번에 맞힌 비율이에요. 점은 네 번 넘게 풀어 80% 이상 맞힌 <b>날</b>의 수예요. 서로 다른 날 세 번이면 알아듣는 걸로 쳐요.</p>
+  <div id="mem"></div><p id="conf"></p>
+</div></section>
+<section class="band line why"><div class="in">
+  <h2>난이도는 어떻게 바뀌나</h2>
+  <ul>
+    <li><b>설정할 게 없어요.</b> 최근 12문제 중 11개를 맞히면 한 칸 올리고, 최근 8문제에서 절반 이하로 맞히면 한 칸 내려요. 한 번에 한 칸만 바꿔요.</li>
+    <li><b>올라가는 순서:</b> C 키로 천천히 → 보통 빠르기 → C·G·F 키 → 12키 전부 → 두 옥타브나 펼친 코드 → 기준을 짧게.</li>
+    <li><b>한 음 → 코드 하나 → 진행.</b> 음의 도수가 들려야 코드의 근음이 들리고, 그게 이어져야 곡의 진행이 들려요.</li>
+    <li><b>틀리면 바로 비교해 들려줘요.</b> 고른 소리와 맞는 소리를 이어 듣고, 맞는 소리가 집(1)으로 돌아가는 길까지 들어요. 틀린 문제는 끝에 다시 나와요.</li>
+    <li>이 숫자들은 어림으로 정한 거예요. 기록이 쌓이면 맞춰 고쳐요.</li>
+  </ul>
+</div></section>
+</main>
+
+<main id="play" class="case" hidden><div class="band"><div class="in">
+  <div class="row" style="flex-wrap:nowrap"><button id="quit" aria-label="그만하기">✕</button><div class="pbar" role="progressbar" aria-label="레슨 진행"><i id="pb"></i></div><span id="cnt"></span></div>
+  <div class="ask" id="ask"></div>
+  <div class="big" id="big"></div>
+  <div class="sub" id="sub"></div>
+  <div class="row"><button id="re">다시 듣기</button><button id="ref">기준부터 다시</button></div>
+  <div class="opts" id="opts"></div>
+  <div class="msg" id="msg" role="status"></div>
+  <div class="row"><button class="go" id="nx">다음</button><button id="un">하나 지우기</button></div>
+  <svg class="kb" id="kb" role="img" aria-label="들린 음을 보여 주는 건반" style="margin-top:18px"></svg>
+</div></div></main>
+
+<main id="end" class="case" style="min-height:100dvh" hidden><div class="band"><div class="in">
+  <h1 id="eh"></h1><p id="ep" style="color:#cfc5bb;max-width:56ch"></p>
+  <div class="nums" id="en"></div><ul id="el"></ul>
+  <div class="row"><button class="go" id="again"></button><button id="back">코스로 돌아가기</button></div>
+</div></div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const OFF=[0,2,4,5,7,9,11],isB=pc=>[1,3,6,8,10].includes(pc);
+const KEYN=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],SOL=['도','레','미','파','솔','라','시'],CL=['1','2m','3m','4','5','6m'];
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+/* 항목 id: n 단음 도수, q 메이저·마이너, c 코드 도수, p 진행 속 코드. 기록의 이름이라 바꾸지 않는다 */
+const ty=id=>id[0],val=id=>id.slice(2);
+const lab=id=>ty(id)==='n'?val(id):ty(id)==='q'?(val(id)==='M'?'밝음':'어두움'):CL[+val(id)-1];
+const sub=id=>ty(id)==='n'?SOL[+val(id)-1]:ty(id)==='q'?(val(id)==='M'?'메이저':'마이너'):'';
+const FEEL={'n:1':'집이에요. 노래가 끝난 느낌이 나요.','n:5':'집 밖에서 든든하게 서 있는 소리예요.','n:3':'집 안의 밝고 편한 자리예요. 1만큼 끝난 느낌은 아니에요.','n:2':'집 바로 위 한 걸음. 1로 내려앉고 싶어 해요.','n:4':'3으로 살짝 내려가고 싶어 해요.','n:6':'5 바로 위. 조금 아련하고 5로 내려가려 해요.','n:7':'집 바로 아래 반음. 1로 올라가고 싶어 안달이 나요.',
+'q:M':'밝고 곧은 소리예요.','q:m':'가운데 음이 반음 낮아서 어둡고 가라앉은 소리예요.','c:1':'집 코드예요. 멈춰도 괜찮아요.','c:5':'긴장돼서 1로 돌아가고 싶어요.','c:4':'집을 나서며 탁 트이는 소리예요.','c:6':'1과 음을 둘이나 나눠 가져서 닮았지만 어두워요.','c:2':'어두운 출발이에요. 5로 가기 전에 자주 나와요.','c:3':'어둡지만 6m 보다 떠 있어요. 1과 5의 음을 둘씩 나눠 가져요.'};
+const I=(t,s)=>s.split(' ').map(x=>t+':'+x);
+/* cap 과 min 은 이 단원에서 갈 수 있는 난이도 칸 */
+const CH=[
+  {t:'1장 음 하나',p:'기준 진행을 듣고, 다음 음이 집(1)에서 몇 번째인지 맞혀요.',u:[
+    ['n1','1 과 5','n','1 5','1 5',1],['n2','3 더하기','n','1 3 5','3',1],['n3','2 더하기','n','1 2 3 5','2',2],['n4','4 더하기','n','1 2 3 4 5','4',2],['n5','6 더하기','n','1 2 3 4 5 6','6',3],['n6','7 더하기','n','1 2 3 4 5 6 7','7',3],['nX','여러 키에서 섞기','n','1 2 3 4 5 6 7','',5,3]]},
+  {t:'2장 코드 하나',p:'코드가 밝은지 어두운지, 그리고 그 키의 몇 도인지 들어요.',u:[
+    ['q1','밝은 코드, 어두운 코드','q','M m','M m',1],['c1','1 과 5','c','1 5','1 5',1],['c2','4 더하기','c','1 4 5','4',2],['c3','6m 더하기','c','1 4 5 6','6',2],['c4','2m 더하기','c','1 2 4 5 6','2',3],['c5','3m 더하기','c','1 2 3 4 5 6','3',3],['cX','여러 키에서 섞기','c','1 2 3 4 5 6','',5,3]]},
+  {t:'3장 코드 진행',p:'코드 네 개를 이어 듣고 순서대로 맞혀요. 실제 곡에서 하는 일이에요.',u:[
+    ['p1','1 · 4 · 5 로 된 진행','p','1 4 5','',1],['p2','6m 이 든 진행','p','1 4 5 6','',2],['p3','2m · 3m 이 든 진행','p','1 2 3 4 5 6','',3],['pX','여러 키에서 섞기','p','1 2 3 4 5 6','',5,3]]}
+];
+const UN=[];for(const c of CH)c.u=c.u.map(([id,t,k,ids,nw,cap,min])=>{const u={id,t,k,ids:I(k,ids),nw:nw?I(k,nw):[],cap,min:min||0,L:nw?['만나기','섞기','확인']:['섞기','확인'],i:UN.length};UN.push(u);return u});
+const ALL=[...new Set(UN.flatMap(u=>u.ids))];
+const LP={'만나기':'새 소리를 듣고 헷갈리는 것과 비교해요.','섞기':'배운 소리와 섞어서 맞혀요.','확인':'12문제 중 85% 넘게 맞히면 다음으로 가요.'};
+/* 난이도 칸. keys 나올 키, tp 빠르기, wide 옥타브를 넘나들거나 코드를 펼침, short 기준을 1도 코드만 */
+const LAD=[{t:'C 키, 천천히',keys:[0],tp:1.3},{t:'C 키, 보통 빠르기',keys:[0],tp:1},{t:'C · G · F 키',keys:[0,7,5],tp:1},{t:'12키 전부',keys:KEYN.map((_,i)=>i),tp:1},{t:'12키, 두 옥타브 · 펼친 코드',keys:KEYN.map((_,i)=>i),tp:1,wide:1},{t:'12키, 두 옥타브 · 펼친 코드, 짧은 기준',keys:KEYN.map((_,i)=>i),tp:1,wide:1,short:1}];
+
+/* 기록 */
+const DAY=864e5,two=n=>String(n).padStart(2,'0');
+const ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
+const dnum=s=>Math.round(Date.parse(s+'T00:00:00Z')/DAY);
+let st;
+const NEWST=()=>({i:{},u:{},day:{},str:{n:0,last:'',fz:1},rev:'',lad:{n:0,q:0,c:0,p:0},roll:{n:[],q:[],c:[],p:[]},conf:{}});
+try{st={...NEWST(),...JSON.parse(localStorage.getItem('ear.st')||'null')}}catch(e){st=NEWST()}
+const save=()=>{try{localStorage.setItem('ear.st',JSON.stringify(st))}catch(e){}};
+const rec=id=>st.i[id],acc=id=>{const r=rec(id);return r&&r.a.length?r.a.reduce((x,y)=>x+y,0)/r.a.length:0};
+const recall=id=>{const r=rec(id);return r?2**(-(Date.now()-r.last)/DAY/r.h):0};
+const mastered=id=>rec(id)&&rec(id).days.length>=3;
+const doneU=u=>(st.u[u.id]||0)>=u.L.length,curU=()=>UN.find(u=>!doneU(u));
+const known=k=>[...new Set(UN.filter(u=>(!k||u.k===k)&&(st.u[u.id]||0)>0).flatMap(u=>u.ids))];
+const due=()=>known().filter(id=>recall(id)<.6);
+const ladOf=u=>Math.max(u.min,Math.min(u.cap,st.lad[u.k]));
+function record(id,ok){
+  const now=Date.now(),r=st.i[id]||(st.i[id]={a:[],h:.5,last:0,days:[],n:0,d:{}}),gap=(now-r.last)/DAY,t=ymd(now);
+  r.n++;r.a=[...r.a,ok?1:0].slice(-10);
+  if(ok){if(gap>r.h*.3)r.h=Math.min(60,r.h*2)}else r.h=Math.max(.25,r.h*.6);
+  if(r.d.t!==t)r.d={t,n:0,ok:0};r.d.n++;if(ok)r.d.ok++;
+  const good=r.d.n>=4&&r.d.ok/r.d.n>=.8,has=r.days.includes(t);
+  if(good&&!has)r.days=[...r.days,t].slice(-5);else if(!good&&has)r.days=r.days.filter(x=>x!==t);
+  r.last=now;
+}
+/* 난이도를 한 칸씩 옮긴다. 단원이 허락하는 칸을 넘지 않는다 */
+function adapt(u,ok){
+  const k=u.k,ro=st.roll[k],now=ladOf(u);ro.push(ok?1:0);while(ro.length>12)ro.shift();
+  const sum=a=>a.reduce((x,y)=>x+y,0);let to=now;
+  if(ro.length>=12&&sum(ro)>=11)to=Math.min(u.cap,now+1);
+  else if(ro.length>=8&&sum(ro.slice(-8))<=4)to=Math.max(u.min,now-1);
+  if(to!==now){st.lad[k]=to;st.roll[k]=[];return to-now}
+  return 0;
+}
+const streak=()=>{const s=st.str;if(!s.last)return 0;return dnum(ymd(Date.now()))-dnum(s.last)-1>s.fz?0:s.n};
+function dayDone(){
+  const t=ymd(Date.now()),s=st.str;st.day[t]=(st.day[t]||0)+1;if(s.last===t)return;
+  const gap=s.last?dnum(t)-dnum(s.last)-1:0;
+  if(s.last&&gap>0&&gap<=s.fz)s.fz-=gap;else if(gap>s.fz)s.n=0;
+  s.n++;s.last=t;if(s.n%7===0)s.fz=Math.min(2,s.fz+1);
+}
+
+/* 문제 묶기 */
+const PROGS=[[1,4,5,1],[1,4,1,5],[1,5,4,1],[4,5,1,4],[4,1,5,1],[1,5,6,4],[1,6,4,5],[6,4,1,5],[4,5,1,6],[1,4,6,5],[4,1,5,6],[4,5,3,6],[1,6,2,5],[6,2,5,1],[3,6,2,5],[1,3,4,5],[2,5,1,6]];
+const wrongs=id=>Object.entries(st.conf).filter(([k])=>k.startsWith(id+'>')).reduce((a,x)=>a+x[1],0);
+const need=id=>rec(id)?(1.6-recall(id))*(1.7-acc(id))+Math.min(1,wrongs(id)/10):3;
+function draw(ids,n,prev){
+  const o=[],cnt={};
+  while(o.length<n){
+    /* 음악 문제는 같은 답이 잇달아 나올 수 있어야 찍기를 막는다. 다만 세 번은 잇지 않는다 */
+    const c=o.length>1&&o[o.length-1]===o[o.length-2]&&ids.length>1?ids.filter(x=>x!==o[o.length-1]):ids,w=c.map(x=>need(x)/(1+(cnt[x]||0)*1.2)*(x===prev?.5:1));
+    let x=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(i<c.length-1&&(x-=w[i])>0)i++;
+    prev=c[i];cnt[prev]=(cnt[prev]||0)+1;o.push(prev);
+  }
+  return o;
+}
+const NEAR={'n:3':'n:1','n:2':'n:1','n:4':'n:3','n:6':'n:5','n:7':'n:1','c:4':'c:5','c:6':'c:1','c:2':'c:4','c:3':'c:6'};
+function prog(ids){const has=ids.map(x=>+val(x)),l=PROGS.filter(p=>p.every(d=>has.includes(d))),top=Math.max(...has),hard=has.length>3?l.filter(p=>p.some(d=>d===2||d===3||(has.length===4&&d===6))):l;return rnd(hard.length&&top&&Math.random()<.7?hard:l).map(d=>'p:'+d)}
+const ask=(u,ids,n)=>u.k==='p'?Array.from({length:n},()=>({k:'p',u,ids:prog(ids),pool:ids})):draw(ids,n).map(id=>({k:u.k,u,ids:[id],pool:ids}));
+function lesson(u,l){
+  const kind=u.L[l];
+  if(kind==='만나기'){
+    const m=u.nw.map(id=>({k:u.k,u,meet:1,ids:[id],pool:u.ids})),near=NEAR[u.nw[0]],pair=near&&u.nw.length===1?[near,u.nw[0]]:null;
+    return[...m,...(pair&&u.ids.length>2?ask(u,pair,4):[]),...ask(u,u.ids,pair&&u.ids.length>2?7:10)];
+  }
+  return ask(u,u.ids,u.k==='p'?(kind==='확인'?7:6):12);
+}
+/* 복습은 잊어 가는 것이 많은 종류부터, 그 종류에서 배운 것 전부를 섞는다 */
+function review(){
+  const c={};for(const id of due())c[ty(id)]=(c[ty(id)]||0)+1;
+  const ks=Object.keys(c).length?Object.entries(c).sort((a,b)=>b[1]-a[1]).map(x=>x[0]):[...new Set(known().map(ty))];
+  const last=k=>[...UN].reverse().find(u=>u.k===k&&(st.u[u.id]||0)>0),o=[];
+  for(const k of ks.slice(0,2)){const u=last(k);o.push(...ask(u,known(k),k==='p'?3:ks.length>1?6:12))}
+  return o;
+}
+function nextUp(){
+  const t=ymd(Date.now()),u=curU(),d=due().length;
+  if((d>=3&&st.rev!==t)||!u)return{kind:'rev',t:'복습',p:d?`잊어 갈 때가 된 소리 ${d}개를 다시 들어요.`:'배운 소리를 섞어서 다시 들어요.'};
+  const l=st.u[u.id]||0;return{kind:'unit',u,l,t:`${u.t} · ${u.L[l]}`,p:LP[u.L[l]]};
+}
+
+/* 건반 그림과 소리 */
+const LO=36,HI=84;
+{let w=0,ws='',bs='';for(let m=LO;m<=HI;m++)if(!isB(m%12))ws+=`<rect class="k w" data-m="${m}" x="${w++*20}" y="0" width="20" height="90" rx="2"/>`;else bs+=`<rect class="k b" data-m="${m}" x="${w*20-6}" y="0" width="12" height="55" rx="1.5"/>`;$('kb').setAttribute('viewBox',`0 0 ${w*20} 92`);$('kb').innerHTML=ws+bs}
+const keys=[...$('kb').querySelectorAll('rect')];
+const paint=(n,b,tn)=>{for(const r of keys){const m=+r.dataset.m;r.classList.toggle('on',!!n&&n.includes(m));r.classList.toggle('bs',m===b);r.classList.toggle('tn',tn!=null&&m%12===tn)}};
+let ac,out,live=[],timers=[];
+function ep(m,t,dur,v){
+  const f=440*2**((m-69)/12),c=ac.createOscillator(),d=ac.createOscillator(),g=ac.createGain(),a=ac.createGain(),h=ac.createOscillator(),hg=ac.createGain();
+  c.frequency.value=f;d.frequency.value=f;h.frequency.value=f*2;
+  g.gain.setValueAtTime(f*(m<52?.6:1.4),t);g.gain.exponentialRampToValueAtTime(f*.08+.01,t+.8);
+  hg.gain.setValueAtTime(v*.12,t);hg.gain.exponentialRampToValueAtTime(.0001,t+.6);
+  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+.006);a.gain.setTargetAtTime(v*.3,t+.01,.45);a.gain.setTargetAtTime(.0001,t+dur,.12);
+  d.connect(g);g.connect(c.frequency);c.connect(a);h.connect(hg);hg.connect(out);a.connect(out);
+  for(const o of[c,d,h]){o.start(t);o.stop(t+dur+.9);live.push(o)}
+}
+const hush=()=>{for(const o of live)try{o.stop()}catch(e){}live=[];timers.forEach(clearTimeout);timers=[]};
+function voice(pcs,prev){
+  let best=null,bc=1e9;
+  for(let r=0;r<pcs.length;r++)for(let s=53;s<=72;s++){
+    if(s%12!==pcs[r])continue;const n=[s];
+    for(let k=1;k<pcs.length;k++){let m=n[n.length-1]+1;while(m%12!==pcs[(r+k)%pcs.length])m++;n.push(m)}
+    if(n[n.length-1]>79)continue;
+    const c=prev?n.reduce((a,x)=>a+Math.min(...prev.map(p=>Math.abs(p-x))),0):Math.abs(n.reduce((a,x)=>a+x,0)/n.length-66)*2;
+    if(c<bc){bc=c;best=n}
+  }
+  return best;
+}
+/* 차례로 들려주고 걸리는 초를 돌려준다. {note} 한 음, {pcs} 코드. hl 이면 건반에 보인다 */
+function sound(items,tp=1){
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ac=new(window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.55;out.connect(c);c.connect(ac.destination)}
+  if(ac.state==='suspended')ac.resume();hush();
+  let t=ac.currentTime+.08,prev=null;const t0=t;
+  for(const it of items){
+    const dur=it.dur*tp;let n,b=null;
+    if(it.note!=null){n=[it.note];ep(it.note,t,dur,.24)}
+    else{b=40+((it.pcs[0]-40)%12+12)%12;n=voice(it.pcs,prev);prev=n;ep(b,t,dur,.24);n.forEach((m,i)=>{const o=it.arp?(i+1)*.13*tp:i*.012;ep(m,t+o,dur-o,.15)})}
+    if(it.hl)timers.push(setTimeout(()=>paint(n,b,it.tn),(t-t0)*1000+80));
+    t+=dur+(it.gap||0)*tp;
+  }
+  return t-t0;
+}
+const triad=(k,d)=>[0,2,4].map(i=>(k+OFF[(d-1+i)%7])%12);
+const refOf=(k,short)=>short?[{pcs:triad(k,1),dur:1,gap:.5}]:[1,4,5,1].map((d,i)=>({pcs:d===5?[...triad(k,5),(k+5)%12]:triad(k,d),dur:.75,gap:i===3?.5:0}));
+const home1=k=>k<=6?60+k:48+k;
+/* 문제 하나의 소리 */
+function itemOf(x,id,hl){
+  const v=val(id);
+  if(x.k==='n')return{note:home1(x.key)+OFF[v-1]+x.oct,dur:1.5,hl,tn:x.key};
+  if(x.k==='q')return{pcs:[0,v==='M'?4:3,7].map(i=>(x.key+i)%12),dur:1.8,arp:x.wide,hl};
+  return{pcs:triad(x.key,+v),dur:x.k==='p'?1.25:1.8,arp:x.wide,hl,tn:x.key};
+}
+function wayHome(x,id){
+  const v=+val(id);if(x.k==='q')return[itemOf(x,id,1)];
+  if(x.k==='c')return[itemOf(x,id,1),...(v===1?[]:[itemOf(x,'c:1',1)])];
+  if(x.k==='p')return x.ids.map(i=>itemOf(x,i,1));
+  const p=[];if(v<=4)for(let d=v;d>=1;d--)p.push(d);else for(let d=v;d<=8;d++)p.push(d);
+  return p.map((d,i)=>({note:home1(x.key)+(d===8?12:OFF[d-1])+x.oct,dur:i===p.length-1?1.1:i?.42:.9,hl:1,tn:x.key}));
+}
+
+/* 레슨 진행 */
+let R=null,nextT=0;
+const VIEW=v=>{for(const x of['home','play','end'])$(x).hidden=x!==v;scrollTo(0,0)};
+function begin(meta,q){clearTimeout(nextT);R={...meta,q,at:-1,done:0,first:0,asked:0,moves:[],by:{},ref:0};VIEW('play');step()}
+function step(){
+  R.at++;if(R.at>=R.q.length)return finish();
+  const x=R.q[R.at],p=R.q[R.at-1],l=ladOf(x.u),L=LAD[l];
+  Object.assign(x,{l,wide:!!L.wide,short:!!L.short,tp:L.tp,inp:[],over:false,plays:1,oct:L.wide&&x.k==='n'?rnd([0,0,-12,12]):0});
+  if(x.oct&&(home1(0)+x.oct<48))x.oct=0;
+  x.key=x.k==='q'?(l?rnd([...Array(12).keys()]):rnd([0,5,7])):rnd(L.keys);
+  /* 같은 키가 이어지면 기준을 세 문제에 한 번만 들려준다. 틀린 뒤에는 늘 다시 들려준다 */
+  x.withRef=x.k!=='q'&&(!p||p.k!==x.k||p.key!==x.key||p.bad||p.meet||++R.ref>=3);if(x.withRef)R.ref=0;
+  show();x.t0=performance.now()+hear(x,x.withRef)*1000;
+}
+function hear(x,ref){paint(null,null,x.k==='q'?null:x.key);const own=x.meet?wayHome(x,x.ids[0]):x.ids.map(id=>itemOf(x,id,x.over));return sound([...(ref&&x.k!=='q'?refOf(x.key,x.short):[]),...own],x.tp)}
+function show(){
+  const x=R.q[R.at],say=(t,c='')=>{$('msg').textContent=t;$('msg').className='msg '+c};
+  $('pb').style.width=100*R.done/R.q.length+'%';$('cnt').textContent=`${R.done}/${R.q.length}`;
+  $('ask').textContent=x.meet?'새 소리':x.retry?'다시 한 번':{n:'이 음은 집에서 몇 번째?',q:'밝아요, 어두워요?',c:'이 코드는 몇 도?',p:'네 코드를 순서대로'}[x.k];
+  $('sub').textContent=x.meet?FEEL[x.ids[0]]:x.k==='q'?'':`${KEYN[x.key]} 키. ${midiOn&&x.k!=='q'?(x.k==='n'?'피아노로 그 음을 쳐도 돼요.':'피아노로 근음을 쳐도 돼요.'):'속으로 따라 부르고 골라 봐요.'}`;
+  $('ref').hidden=x.k==='q';$('nx').hidden=!x.meet;$('un').hidden=x.k!=='p';say('');
+  slots();
+  $('opts').innerHTML=x.meet?'':x.pool.slice().sort().map(id=>`<button data-id="${id}">${lab(id)}${sub(id)?`<small>${sub(id)}</small>`:''}</button>`).join('');
+}
+function slots(){
+  const x=R.q[R.at];$('big').className='big';
+  if(x.k!=='p'){$('big').innerHTML=x.meet||x.over?`${lab(x.ids[0])}`:'?';return}
+  $('big').innerHTML='<div class="slots">'+x.ids.map((id,i)=>{const a=x.inp[i];return`<span class="${x.over?(a===id?'r':'x'):''}">${a?lab(a):'·'}${x.over&&a!==id?`<small>${lab(id)}</small>`:''}</span>`}).join('')+'</div>';
+  $('un').disabled=x.over||!x.inp.length;
+}
+function answer(id){
+  const x=R&&R.q[R.at];if(!x||x.over||x.meet||!x.pool.includes(id))return;
+  x.inp.push(id);slots();if(x.inp.length<x.ids.length)return;
+  x.over=true;const ok=x.ids.every((v,i)=>v===x.inp[i]),ms=Math.max(0,performance.now()-x.t0);x.bad=!ok;
+  if(!x.retry){
+    R.asked++;if(ok)R.first++;
+    x.ids.forEach((v,i)=>{const good=v===x.inp[i];record(v,good);const b=R.by[v]||(R.by[v]=[0,0]);b[1]++;if(good)b[0]++;else{const k=v+'>'+x.inp[i];st.conf[k]=(st.conf[k]||0)+1}});
+    if(!R.test){const m=adapt(x.u,ok);if(m)R.moves.push([m,LAD[ladOf(x.u)].t])}
+  }
+  window.earLog?.add({a:'ear',m:x.k,q:x.ids.map(val),in:x.inp.map(val),ok:ok?1:0,k:KEYN[x.key],lv:x.l,ms:Math.round(ms),p:x.plays,l:R.id,r:x.retry?1:0});
+  save();slots();
+  for(const b of $('opts').children){if(x.k!=='p'){if(b.dataset.id===x.ids[0])b.classList.add('r');else if(b.dataset.id===id)b.classList.add('x')}}
+  if(ok){
+    $('msg').className='msg ok';$('msg').textContent='맞아요.';
+    const s=x.k==='p'?.5:sound([itemOf(x,x.ids[0],1)],.6);if(x.k==='p')hush();
+    nextT=setTimeout(go,Math.max(700,s*1000));
+  }else{
+    if(!R.test&&(x.retry||0)<2)R.q.push({k:x.k,u:x.u,ids:x.ids,pool:x.pool,retry:(x.retry||0)+1});
+    $('msg').className='msg bad';$('msg').textContent=x.k==='p'?'맞는 진행을 다시 들어 봐요. 작은 글씨가 답이에요.':`고른 건 ${lab(id)}, 맞는 건 ${lab(x.ids[0])}. 이어서 비교해 들어요. ${FEEL[x.ids[0]]||''}`;
+    $('nx').hidden=false;sound(x.k==='p'?wayHome(x):[{...itemOf(x,id,1),dur:1.1,gap:.35},...wayHome(x,x.ids[0])]);
+  }
+}
+function go(){if(!R)return;clearTimeout(nextT);R.done++;step()}
+function finish(){
+  const r=R;R=null;clearTimeout(nextT);hush();const a=r.asked?r.first/r.asked:1,pass=!r.test||a>=.85;
+  if(r.kind==='unit'){if(pass)st.u[r.u.id]=r.skip?r.u.L.length:Math.max(st.u[r.u.id]||0,r.l+1)}else st.rev=ymd(Date.now());
+  /* 확인에서 많이 틀리면 난이도를 한 칸 낮춰 다시 연습하게 한다 */
+  if(r.test&&!pass&&!r.skip&&a<.6&&ladOf(r.u)>r.u.min){st.lad[r.u.k]=ladOf(r.u)-1;st.roll[r.u.k]=[];r.moves.push([-1,LAD[ladOf(r.u)].t])}
+  dayDone();window.earLog?.add({a:'ear',m:'lesson',l:r.id,n:r.asked,ok:r.first,lv:st.lad});window.earLog?.flush();save();
+  $('eh').textContent=!pass?'조금만 더':r.test?`${r.u.t} 통과`:'레슨 끝';
+  $('ep').textContent=!pass?`${Math.round(a*100)}% 맞혔어요. 85% 를 넘으면 다음으로 가요. 헷갈린 소리가 더 자주 나오게 해 뒀어요.`:st.day[ymd(Date.now())]===2?'오늘 청음 분량을 다 했어요. 이제 코드 코스로 가도 좋아요.':'틀린 소리는 다음에 더 자주 나와요.';
+  $('en').innerHTML=`<div>한 번에 맞힘<b>${Math.round(a*100)}%</b></div><div>연속<b>${streak()}일</b></div>`;
+  const mv=r.moves.at(-1);
+  $('el').innerHTML=(mv?`<li><span>난이도를 ${mv[0]>0?'올렸어요':'낮췄어요'}</span><b>${mv[1]}</b></li>`:'')+Object.entries(r.by).sort().map(([id,b])=>`<li><span>${lab(id)} ${sub(id)}</span><b>${b[0]}/${b[1]}</b></li>`).join('');
+  $('again').textContent='다음: '+nextUp().t;$('again').onclick=goNext;VIEW('end');
+}
+const startU=(u,l,skip)=>begin({kind:'unit',u,l,skip,test:u.L[l]==='확인',id:u.id+'-'+(skip?'skip':l+1)},lesson(u,l));
+function goNext(){const n=nextUp();if(n.kind==='rev')begin({kind:'rev',id:'ear-review'},review());else startU(n.u,n.l)}
+$('start').onclick=goNext;$('back').onclick=home;$('nx').onclick=go;
+$('quit').onclick=()=>{R=null;clearTimeout(nextT);hush();home()};
+$('re').onclick=()=>{const x=R&&R.q[R.at];if(x){x.plays++;hear(x,false)}};
+$('ref').onclick=()=>{const x=R&&R.q[R.at];if(x){x.plays++;hear(x,true)}};
+$('un').onclick=()=>{const x=R&&R.q[R.at];if(x&&!x.over){x.inp.pop();slots()}};
+$('opts').onclick=e=>{const b=e.target.closest('button');if(b)answer(b.dataset.id)};
+
+/* MIDI. 한 번 허락했으면 열 때 알아서 잇는다. 친 음을 그 키의 도수로 바꿔 답으로 쓴다 */
+let access=null,midiOn=false;
+const note=t=>{const d=document.querySelector('[data-midi]');d.classList.toggle('on',midiOn);d.querySelector('span').textContent=t;d.querySelector('button').hidden=midiOn};
+function bind(){
+  const ins=[...access.inputs.values()];midiOn=ins.length>0;
+  for(const i of ins)i.onmidimessage=e=>{const[s,n,v]=e.data;if((s&0xf0)!==0x90||!v||!R)return;const x=R.q[R.at];if(!x||x.k==='q')return;const d=OFF.indexOf(((n-x.key)%12+12)%12)+1;if(d)answer(x.k+':'+d)};
+  note(midiOn?'연결됨: '+ins.map(i=>i.name).join(', ')+'. 답을 피아노로 쳐도 돼요.':'건반이 안 보여요. 앱의 블루투스 메뉴에서 FP-30X 를 고르고 다시 눌러요.');
+}
+async function link(auto){
+  if(!navigator.requestMIDIAccess){if(!auto)note('이 브라우저는 MIDI 건반을 못 읽어요. 청음은 화면으로만 해도 돼요.');return}
+  try{access=await navigator.requestMIDIAccess();access.onstatechange=bind;bind();try{localStorage.setItem('midi.ok','1')}catch(e){}}catch(e){if(!auto)note('MIDI 가 막혔어요. 화면으로는 할 수 있어요.')}
+}
+document.querySelector('[data-midi] button').onclick=()=>link(false);
+
+/* 코스 화면 */
+const CHECK='<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M7 19l8 8 14-17" fill="none" stroke="var(--ok)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>',MIX='<svg viewBox="0 0 36 36" aria-hidden="true"><path d="M4 11h7l14 15h7M4 26h7L25 11h7" fill="none" stroke="var(--ink)" stroke-width="3.5"/></svg>';
+function home(){
+  VIEW('home');const n=nextUp(),c=st.day[ymd(Date.now())]||0,cu=curU(),lu=n.u||UN[UN.length-1];
+  $('tt').textContent=c>=2?'오늘 청음 분량 끝':c?'오늘 1레슨 남았어요':'오늘의 첫 청음';
+  $('tp').textContent=(c>=2?'더 해도 되지만, 내일 하는 게 더 오래 남아요. ':'')+`다음은 「${n.t}」. ${n.p}`;
+  $('lv').textContent=n.u?`지금 난이도 ${ladOf(lu)+1}/${LAD.length}: ${n.u.k==='q'?(ladOf(lu)?'여러 음에서':'C · F · G 에서, 천천히'):LAD[ladOf(lu)].t}. 알아서 바뀌어요.`:'';
+  $('start').textContent=c>=2?'한 레슨 더':'시작';$('start').classList.toggle('go',c<2);
+  $('stk').textContent=streak()+'일';$('fz').textContent=`쉬어도 되는 날 ${st.str.fz}`;$('mst').textContent=ALL.filter(mastered).length+'/'+ALL.length;
+  $('pips').innerHTML=[0,1].map(i=>`<i class="${i<c?'f':''}"></i>`).join('');$('pips').setAttribute('aria-label',`오늘 ${Math.min(2,c)}/2 레슨`);
+  $('path').innerHTML=CH.map(ch=>`<div class="ch"><h2>${ch.t}</h2><p>${ch.p}</p>`+ch.u.map(u=>{
+    const d=doneU(u),now=u===cu,l=st.u[u.id]||0;
+    return`<div class="unit ${d?'done':now?'now':'lock'}"><button class="node" data-u="${u.i}" ${d||now?'':'disabled'} aria-label="${u.t} ${d?'다시 하기':now?'시작':'잠김'}">${d?CHECK:u.nw.length?`<em>${u.k==='q'?'밝·어':u.nw.map(lab).join('·')}</em>`:MIX}</button><div><b>${u.t}<span class="steps" role="img" aria-label="${l}/${u.L.length}">${u.L.map((_,i)=>`<i class="${i<l?'f':''}"></i>`).join('')}</span></b><span>${u.ids.map(lab).join(' · ')}</span>${now?`<div class="row"><button class="go" data-u="${u.i}">${u.L[l]} 시작</button>${l<u.L.length-1?`<button data-s="${u.i}">이미 들려요, 시험 보기</button>`:''}</div>`:''}</div></div>`}).join('')+'</div>').join('');
+  $('mem').innerHTML=CH.map(ch=>{const ids=[...new Set(ch.u.flatMap(u=>u.ids))].filter(rec);return ids.length?`<h3 style="margin:14px 0 8px">${ch.t}</h3><div class="mem">`+ids.map(id=>{const d=Math.min(3,rec(id).days.length);return`<div><b>${lab(id)} ${sub(id)}</b>${Math.round(acc(id)*100)}%<u role="img" aria-label="${d}/3일">${[0,1,2].map(i=>`<i class="${i<d?'f':''}"></i>`).join('')}</u></div>`}).join('')+'</div>':''}).join('')||'<p>첫 레슨을 하면 여기에 쌓여요.</p>';
+  const cf=Object.entries(st.conf).sort((a,b)=>b[1]-a[1]).slice(0,3);
+  $('conf').textContent=cf.length?'자주 헷갈리는 것: '+cf.map(([k,v])=>{const[a,b]=k.split('>');return`${lab(a)} → ${lab(b)} (${v}번)`}).join(', '):'';
+}
+$('path').onclick=e=>{const b=e.target.closest('button');if(!b)return;const u=UN[+(b.dataset.u??b.dataset.s)];if(b.dataset.s)startU(u,u.L.length-1,true);else startU(u,doneU(u)?u.L.length-2:st.u[u.id]||0)};
+note('화면으로 답해요. 피아노를 연결하면 쳐서 답할 수도 있어요.');home();
+let ok1;try{ok1=localStorage.getItem('midi.ok')}catch(e){}if(ok1)link(true);
+}
+</script>
+<script src="log.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
