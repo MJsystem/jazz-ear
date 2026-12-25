@@ -1,9 +1,9 @@
-// 먼저 저장해 둔 것을 내주고, 뒤에서 새 판을 받아 저장한다. 고친 판은 다음에 열 때 보인다.
-const V = "jazz-ear-v5";
-const FILES = ["./", "index.html", "quiz.html", "drill.html", "voicing.html", "log.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
+// 새 판을 먼저 받고, 3초 안에 안 오거나 인터넷이 없으면 저장해 둔 것을 내준다. 고친 판이 바로 보인다.
+const V = "jazz-ear-v6";
+const FILES = ["./", "index.html", "course.html", "quiz.html", "drill.html", "voicing.html", "log.js", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(V).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -17,18 +17,19 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
+  const mine = new URL(e.request.url).origin === location.origin;
+  const net = (mine ? fetch(e.request.url, { cache: "no-cache" }) : fetch(e.request)).then((res) => {
+    if (res.ok || res.type === "opaque") {
+      const copy = res.clone();
+      e.waitUntil(caches.open(V).then((c) => c.put(e.request, copy)));
+    }
+    return res;
+  });
   e.respondWith(
-    caches.match(e.request).then((hit) => {
-      const net = fetch(e.request)
-        .then((res) => {
-          if (res.ok || res.type === "opaque") {
-            const copy = res.clone();
-            caches.open(V).then((c) => c.put(e.request, copy));
-          }
-          return res;
-        })
-        .catch(() => hit);
-      return hit || net;
+    caches.match(e.request, { ignoreSearch: mine }).then((hit) => {
+      if (!hit) return net;
+      if (!mine) return net.catch(() => {}), hit;
+      return Promise.race([net.catch(() => hit), new Promise((r) => setTimeout(() => r(hit), 3000))]);
     }),
   );
 });
