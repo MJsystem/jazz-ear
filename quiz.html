@@ -359,6 +359,7 @@ function check(){
     if(a===d)r.ok++;else{all=false;const key=d+'>'+a;sc[key]=(sc[key]||0)+1}
     rec.push(a===d?1:0);
   });
+  window.earLog?.add({a:'quiz',m:set.mode,k:q.k&&q.k.n,lv:q.lv,q:q.degs,in:inp.slice(0,q.degs.length),ok:all?1:0});
   while(rec.length>20)rec.shift();
   sess.n++;if(all){sess.ok++;sess.run++}else sess.run=0;
   /* 오늘 할 양 */
@@ -481,6 +482,7 @@ const boot=d=>{if(d&&d.set)Object.assign(set,d.set);if(d&&d.sess)sess=d.sess;$('
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
+<script src="log.js"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>

@@ -374,6 +374,10 @@ function newSolo(){
     cur={solo:'arp',k,i:0,at:0,base:null,items:ch.map(c=>({c,rec:c.name,steps:apSteps(c,k),done:false}))};
   }
 }
+/* 맞힌 문제 하나를 기록으로 보낸다. s 1 은 답을 보고 친 것 */
+function logHit(it,ms){
+  window.earLog?.add({a:'drill',m:set.mode==='voi'?'voi-'+set.vs:set.mode,n:it.rec||it.name||cur.k.n+' '+lab(it.d,set.sev),ms:Math.round(ms),s:it.shown?1:0});
+}
 function soloHit(m){
   if(!cur||cur.i>=cur.items.length)return;
   const it=cur.items[cur.i],pc=m%12,c=it.c;let done=false;cur.msg='';
@@ -399,6 +403,7 @@ function soloHit(m){
   if(!done){render();return}
   const ms=performance.now()-last,store=cur.solo==='find'?st.f:st.a;
   if(!it.shown){store[it.rec]=[...(store[it.rec]||[]),ms].slice(-20);sess.n++;sess.sum+=ms}
+  logHit(it,ms);
   it.done=true;cur.i++;cur.at=0;cur.base=null;ans=null;last=performance.now();
   $('kb').classList.add('good');setTimeout(()=>$('kb').classList.remove('good'),350);
   save();
@@ -456,6 +461,7 @@ function check(){
     st.k[cur.k.pc]=st.k[cur.k.pc].slice(-20);st.d[it.d]=st.d[it.d].slice(-20);
     sess.n++;sess.sum+=ms;
   }
+  logHit(it,ms);
   it.done=true;cur.i++;armed=false;last=performance.now();ans=null;
   $('kb').classList.add('good');setTimeout(()=>$('kb').classList.remove('good'),350);
   if(!midiOn)setTimeout(()=>{held.clear();paintKb()},350);
@@ -616,6 +622,7 @@ const boot=d=>{if(d&&d.set)Object.assign(set,d.set);if(d&&d.sess)sess=d.sess;$('
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});
 }
 </script>
+<script src="log.js"></script>
 <script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 </body>
 </html>
