@@ -55,6 +55,7 @@ svg#kb{display:block;width:100%;height:auto;touch-action:manipulation;user-selec
 .k{stroke:#2a211d;stroke-width:1;cursor:pointer}
 .w{fill:#f7f3ee}.b{fill:#120e0c}
 .on{fill:#e8574d!important}.ans{fill:#7fc8a4!important}
+.prev{stroke:#e0a83a;stroke-width:2.5}
 .good .on{fill:#3fae78!important}
 #held{min-height:28px;margin:10px 0 0;color:#cfc5bb}
 .ctl{display:flex;flex-wrap:wrap;gap:10px;padding-block:14px 4px}
@@ -71,7 +72,7 @@ svg#kb{display:block;width:100%;height:auto;touch-action:manipulation;user-selec
 .big div{font-size:14px;color:var(--mut)}
 .big b{display:block;font-size:34px;color:var(--ink);line-height:1.1}
 h3{font-size:16px;margin:18px 0 6px}
-.bar{display:grid;grid-template-columns:4em minmax(0,1fr) 7em;gap:10px;align-items:center;margin:5px 0}
+.bar{display:grid;grid-template-columns:6em minmax(0,1fr) 7em;gap:10px;align-items:center;margin:5px 0}
 .bar i{display:block;height:16px;background:var(--line);border-radius:4px;overflow:hidden}
 .bar i span{display:block;height:100%;background:var(--red)}
 .bar em{font-style:normal;color:var(--mut);font-size:14px;text-align:end}
@@ -107,9 +108,11 @@ h3{font-size:16px;margin:18px 0 6px}
   <h2>설정</h2>
   <div class="grid">
     <div class="opt"><label>문제</label><div class="seg" id="mode"></div><p>진행은 2-5-1, 4-5-3-6 처럼 자주 나오는 것에서 나와요. 다음 코드로 갈 때 가까운 음으로 옮겨 잡아 봐요.</p></div>
+    <div class="opt"><label>보이싱 단계</label><div class="seg" id="vs"></div><p id="vsp"></p></div>
+    <div class="opt"><label>얹을 코드</label><div class="seg" id="vt"></div><p>보이싱의 「얹기」에서 쓰여요. 메이저는 1·4도, 마이너는 2·6도, 7은 5도 자리에 어울리는 음이에요.</p></div>
     <div class="opt"><label>도수</label><div class="seg" id="lv"></div><p>키·도수 문제에서 쓰여요.</p></div>
-    <div class="opt"><label>코드 이름 단계</label><div class="seg" id="nlv"></div><p id="nlvp"></p></div>
-    <div class="opt"><label>근음 묶음</label><div class="seg" id="grp"></div><p>코드 이름 문제에서 근음을 손 모양이 같은 메이저 묶음으로 좁혀요. 한 묶음이 빨라지면 다음으로 가요.</p></div>
+    <div class="opt"><label>코드 이름 단계 (펼치기도 같이 써요)</label><div class="seg" id="nlv"></div><p id="nlvp"></p></div>
+    <div class="opt"><label>근음 묶음</label><div class="seg" id="grp"></div><p>코드 이름과 보이싱(펼치기·얹기) 문제에서 근음을 손 모양이 같은 메이저 묶음으로 좁혀요. 한 묶음이 빨라지면 다음으로 가요.</p></div>
     <div class="opt"><label>키 돌리기</label><div class="seg" id="km"></div><p id="kmp"></p></div>
     <div class="opt"><label for="key">고정 키</label><select id="key"></select></div>
     <div class="opt"><label>코드</label><div class="seg" id="sev"></div><p>7화음에서는 5음을 빼고 근음·3음·7음만 잡아도 맞아요(쉘 보이싱).</p></div>
@@ -136,6 +139,7 @@ h3{font-size:16px;margin:18px 0 6px}
   <ol>
     <li>처음엔 1·4·5 만, 힌트 켜고. 키마다 2초 안쪽이 되면 힌트를 꺼요.</li>
     <li>키 돌리기는 5도권으로. C → F → B♭ … 로 12키를 한 바퀴 돌아요.</li>
+    <li>메이저 코드 이름이 2초 안쪽으로 나오면 보이싱으로 가요. 펼치기 → 얹기 → 이어 잡기 순서예요.</li>
     <li>기록에서 가장 긴 막대(느린 키)를 고정 키로 따로 연습해요.</li>
   </ol>
 </div></section>
@@ -156,13 +160,28 @@ const QUAL={M:[[0,4,7],''],m:[[0,3,7],'m'],M7:[[0,4,7,11],'maj7'],m7:[[0,3,7,10]
 const NLV=[[1,'메이저','C · F♯ · B♭ 같은 메이저 3화음 12개.',['M']],[2,'+ 마이너','가운데 음을 반음 내린 마이너 3화음까지.',['M','m']],[3,'+ 7화음','maj7 · m7 · 7 까지. 5음은 빼도 맞아요.',['M','m','M7','m7','D7']]];
 const RM=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'],Rm=['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
 const GRP=[['all','전부',[0,1,2,3,4,5,6,7,8,9,10,11]],['www','흰흰흰 C F G',[0,5,7]],['wbw','흰검흰 D E A',[2,4,9]],['bwb','검흰검 D♭ E♭ A♭',[1,3,8]],['odd','G♭ B♭ B',[6,10,11]]];
+/* 보이싱 모드. n 구성음[근음에서 반음, 글자 번호(9=2번째 글자)], r 꼭 있어야 하는 음, a 답 보기 */
+const VQ={
+  add9:{t:'maj',s:'add9',x:'9',n:[[0,1],[4,3],[7,5],[2,9]],r:[0,4,2],a:[0,7,14,16]},
+  six:{t:'maj',s:'6',x:'6',n:[[0,1],[4,3],[7,5],[9,6]],r:[0,4,7,9],a:[0,7,9,16]},
+  M7:{t:'maj',s:'maj7',x:'maj7',n:[[0,1],[4,3],[7,5],[11,7]],r:[0,4,11],a:[0,7,11,16]},
+  m7:{t:'min',s:'m7',x:'7',n:[[0,1],[3,3],[7,5],[10,7]],r:[0,3,10],a:[0,7,10,15]},
+  madd9:{t:'min',s:'m(add9)',x:'9',n:[[0,1],[3,3],[7,5],[2,9]],r:[0,3,2],a:[0,3,7,14]},
+  m11:{t:'min',s:'m11',x:'7 · 11',n:[[0,1],[3,3],[7,5],[10,7],[2,9],[5,11]],r:[0,3,10,5],a:[0,10,15,17]},
+  d7:{t:'dom',s:'7',x:'7',n:[[0,1],[4,3],[7,5],[10,7]],r:[0,4,10],a:[0,7,10,16]},
+  d9:{t:'dom',s:'9',x:'7 · 9',n:[[0,1],[4,3],[7,5],[10,7],[2,9]],r:[0,4,10,2],a:[0,10,14,16]},
+  d13:{t:'dom',s:'13',x:'7 · 13',n:[[0,1],[4,3],[7,5],[10,7],[2,9],[9,13]],r:[0,4,10,9],a:[0,10,16,21]}
+};
+const VLEAD={1:'add9',2:'m7',3:'m7',4:'M7',5:'d7',6:'m7'};
+const VSTEP=[['s','펼치기','근음을 맨 아래에 두고, 맨 위 음까지 한 옥타브보다 넓게 잡아요. 왼손 근음·5음, 오른손 나머지가 편해요.'],['a','얹기','근음을 맨 아래에 두고, 적힌 음까지 넣어 잡아요. 5음은 6 코드가 아니면 빼도 돼요.'],['l','이어 잡기','첫 코드는 자유롭게 잡고, 다음부터는 맨 아래 근음을 뺀 나머지의 맨 위와 맨 아래 음을 각각 반음 4칸 안에서 옮겨요(그 안에 자리가 없으면 가장 가까운 자리까지 맞아요). 노란 테두리가 방금 잡은 자리예요.']];
 const isB=pc=>[1,3,6,8,10].includes(pc);
 const shape=pcs=>pcs.slice(0,3).map(p=>isB(p)?'검':'흰').join('-');
 const chordName=(r,q)=>(q[0]==='m'?Rm:RM)[r]+QUAL[q][1];
-let set={mode:'name',lv:1,km:'circle',key:'0',sev:false,hint:true,cpos:0,ccount:0,nlv:1,grp:'all'};
-let st={k:{},d:{},c:{}};
+let set={mode:'name',lv:1,km:'circle',key:'0',sev:false,hint:true,cpos:0,ccount:0,nlv:1,grp:'all',vs:'s',vt:'maj'};
+const blank=()=>({k:{},d:{},c:{},v:{}});
+let st=blank();
 let sess={n:0,sum:0,skip:0};
-try{Object.assign(set,JSON.parse(localStorage.getItem('drill.set')||'{}'));st={k:{},d:{},c:{},...JSON.parse(localStorage.getItem('drill.st')||'{}')}}catch(e){}
+try{Object.assign(set,JSON.parse(localStorage.getItem('drill.set')||'{}'));st={...blank(),...JSON.parse(localStorage.getItem('drill.st')||'{}')}}catch(e){}
 const save=()=>{try{localStorage.setItem('drill.set',JSON.stringify(set));localStorage.setItem('drill.st',JSON.stringify(st))}catch(e){}};
 const rnd=a=>a[Math.floor(Math.random()*a.length)];
 const chordOf=(k,d,s)=>{const r=[];for(let i=0;i<(s?4:3);i++)r.push((k.pc+OFF[(d-1+2*i)%7])%12);return r};
@@ -173,6 +192,7 @@ const nname=(pc,k)=>{if(k){const i=OFF.findIndex(o=>(k.pc+o)%12===pc);if(i>=0)re
 /* 건반 */
 let LO=48,HI=72;const held=new Set();let midiOn=false;
 function drawKb(){
+  LO=midiOn?36:48;HI=midiOn?84:set.mode==='voi'?81:72;
   let wi=0,ws='',bs='';const W=20;
   for(let m=LO;m<=HI;m++){
     if(OFF.includes(m%12)){ws+=`<rect class="k w" data-m="${m}" x="${wi*W}" y="0" width="${W}" height="116" rx="2"/>`;wi++}
@@ -182,9 +202,10 @@ function drawKb(){
 }
 let ans=null;
 function paintKb(){
-  for(const r of $('kb').querySelectorAll('rect')){const m=+r.dataset.m;r.classList.toggle('on',held.has(m));r.classList.toggle('ans',!!ans&&ans.includes(m)&&!held.has(m))}
+  for(const r of $('kb').querySelectorAll('rect')){const m=+r.dataset.m;r.classList.toggle('on',held.has(m));r.classList.toggle('ans',!!ans&&ans.includes(m)&&!held.has(m));r.classList.toggle('prev',!!cur&&!!cur.v&&!!cur.prev&&cur.i<cur.items.length&&cur.prev.includes(m))}
   const k=cur&&cur.k;
-  $('held').textContent=held.size?'누른 음: '+[...held].sort((a,b)=>a-b).map(m=>nname(m%12,k)).join(' '):(midiOn?'피아노로 코드를 잡아요.':'화면 건반을 눌러 코드를 넣어요.');
+  const vi=cur&&cur.v&&cur.items[cur.i],nm=pc=>vi?vname(vi,pc):nname(pc,k);
+  $('held').textContent=held.size?'누른 음: '+[...held].sort((a,b)=>a-b).map(m=>nm(m%12)).join(' ')+(vi&&vi.msg?' — '+vi.msg:''):(midiOn?'피아노로 코드를 잡아요.':'화면 건반을 눌러 코드를 넣어요.');
 }
 
 /* 소리: 화면 건반을 누를 때만 */
@@ -207,14 +228,14 @@ function pickKey(){
   if(set.km==='rand')return rnd(KEYS);
   const k=KEYS[CIRCLE[set.cpos%12]];
   set.ccount++;
-  if(set.mode==='prog'||set.ccount>=4){set.cpos=(set.cpos+1)%12;set.ccount=0}
+  if(set.mode!=='one'||set.ccount>=4){set.cpos=(set.cpos+1)%12;set.ccount=0}
   return k;
 }
 /* 코드의 근음 글자에서 3·5·7음 글자를 세어 이름을 붙인다 (Cm7 = C E♭ G B♭) */
 const LET='CDEFGAB',NAT=[0,2,4,5,7,9,11];
-function spell(rn,iv){
+function spell(rn,iv,step){
   const L=LET.indexOf(rn[0]),rpc=(NAT[L]+(rn.includes('♯')?1:rn.includes('♭')?-1:0)+12)%12;
-  return iv.map((s,i)=>{const li=(L+2*i)%7;let df=((rpc+s-NAT[li])%12+12)%12;if(df>6)df-=12;return LET[li]+({1:'♯',[-1]:'♭',2:'𝄪',[-2]:'𝄫'}[df]||'')});
+  return iv.map((s,i)=>{const li=(L+(step?step[i]:2*i))%7;let df=((rpc+s-NAT[li])%12+12)%12;if(df>6)df-=12;return LET[li]+({1:'♯',[-1]:'♭',2:'𝄪',[-2]:'𝄫'}[df]||'')});
 }
 /* 느린 코드일수록, 아직 안 친 코드일수록 자주 낸다 */
 function pickName(){
@@ -227,7 +248,71 @@ function pickName(){
   for(let i=0;i<c.length;i++){x-=w[i];if(x<=0)return c[i]}
   return c[c.length-1];
 }
+/* 보이싱 */
+function vitem(rn,rpc,q,name){
+  const s=spell(rn,q.n.map(x=>x[0]),q.n.map(x=>x[1]-1));
+  return{name,root:rpc,q,pcs:q.n.map(x=>(rpc+x[0])%12),req:q.r.map(x=>(rpc+x)%12),sp:s,done:false};
+}
+const vname=(it,pc)=>{const i=it.pcs.indexOf(pc);return i>=0?it.sp[i]:SHARP[pc]};
+function pickV(){
+  const roots=GRP.find(g=>g[0]===set.grp)[2],all=[];
+  if(set.vs==='s')for(const r of roots)for(const q of NLV[set.nlv-1][3]){
+    const iv=QUAL[q][0],t=q[0]==='m'?Rm:RM;
+    all.push(['펼친 '+chordName(r,q),()=>vitem(t[r],r,{n:iv.map((x,i)=>[x,1+2*i]),r:iv.length>3?[iv[0],iv[1],iv[3]]:iv,a:iv.length>3?[0,7,iv[3],iv[1]+12]:[0,7,iv[1]+12]},chordName(r,q))]);
+  }
+  else for(const r of roots)for(const q of Object.values(VQ))if(q.t===set.vt){
+    const rn=(q.t==='min'?Rm:RM)[r];all.push([rn+q.s,()=>vitem(rn,r,q,rn+q.s)]);
+  }
+  const c=all.filter(x=>!cur||x[0]!==cur.items[0].rec);
+  const w=c.map(([n])=>{const t=st.v[n];return t&&t.length?Math.max(.5,med(t)/1000)**2:9});
+  let x=Math.random()*w.reduce((a,b)=>a+b,0),i=0;
+  while(i<c.length-1&&(x-=w[i])>0)i++;
+  const it=c[i][1]();it.rec=c[i][0];return it;
+}
+function newVoicing(){
+  if(set.vs==='l'){
+    const k=pickKey(),degs=rnd(PROGS);
+    cur={v:true,k,i:0,prev:null,items:degs.map(d=>{const q=VQ[VLEAD[d]],pc=(k.pc+OFF[d-1])%12,it=vitem(k.s[d-1],pc,q,k.s[d-1]+q.s);it.rec=k.n+' 이어 잡기';it.d=d;return it})};
+  }else cur={v:true,k:null,i:0,prev:null,items:[pickV()]};
+}
+/* 앞 코드에서 가장 조금 움직이는 자리. 맨 아래 근음은 빼고 나머지의 맨 위·맨 아래로 잰다 */
+const upper=a=>[...a].sort((x,y)=>x-y).slice(1);
+const move=(p,n)=>Math.max(Math.abs(p[0]-n[0]),Math.abs(p[p.length-1]-n[n.length-1]));
+function nearest(it,prev){
+  const base=48+it.root,p=upper(prev),lo=Math.max(base+1,p[0]-12),hi=Math.min(midiOn?84:81,p[p.length-1]+12);
+  let best=null;
+  const need=[...new Set([...it.req,...(it.pcs.length<5?it.pcs:[])])].filter(x=>x!==it.root);
+  const go=(i,acc)=>{
+    if(i===need.length){const u=[...acc].sort((a,b)=>a-b),c=move(p,u)*100+u.reduce((s,m)=>s+Math.min(...p.map(y=>Math.abs(y-m))),0);if(!best||c<best.c)best={c,u};return}
+    for(let m=lo;m<=hi;m++)if(m%12===need[i])go(i+1,[...acc,m]);
+  };
+  go(0,[]);
+  return best?{notes:[base,...best.u],lim:Math.max(4,move(p,best.u))}:null;
+}
+const vanswer=it=>{const n=cur.prev&&nearest(it,cur.prev);return n?n.notes:it.q.a.map(x=>48+it.root+x)};
+/* 맞으면 '', 아니면 무엇이 남았는지 */
+function vcheck(it,notes){
+  const a=[...notes].sort((x,y)=>x-y),pcs=a.map(m=>m%12),bad=a.find(m=>!it.pcs.includes(m%12));
+  if(bad!==undefined)return vname(it,bad%12)+' 음은 이 코드에 없어요.';
+  if(!it.req.every(p=>pcs.includes(p)))return'아직 빠진 음이 있어요.';
+  if(pcs[0]!==it.root)return'음은 다 있어요. 근음 '+it.sp[0]+' 를 맨 아래에 둬요.';
+  if(set.vs==='s'&&a[a.length-1]-a[0]<=12)return'음은 다 있어요. 한 옥타브보다 넓게 펼쳐요.';
+  if(cur.prev){
+    const u=upper(a),n=nearest(it,cur.prev);
+    if(n&&move(upper(cur.prev),u)>n.lim)return'음은 다 있어요. 앞 코드에 더 가까운 자리로 옮겨요.';
+  }
+  return'';
+}
+let nextT=0;
 function newPrompt(){
+  clearTimeout(nextT);
+  if(set.mode==='voi'){
+    newVoicing();
+    ans=null;armed=false;last=performance.now();if(!midiOn)held.clear();
+    save();render();
+    cancelAnimationFrame(tick);const loop=()=>{$('tm').textContent=((performance.now()-last)/1000).toFixed(1)+'초';tick=requestAnimationFrame(loop)};loop();
+    return;
+  }
   if(set.mode==='name'){
     const[r,q]=pickName(),iv=QUAL[q][0],pcs=iv.map(i=>(r+i)%12);
     cur={k:null,root:r,i:0,items:[{name:chordName(r,q),sp:spell((q[0]==='m'?Rm:RM)[r],iv),pcs,req:pcs.length>3?[pcs[0],pcs[1],pcs[3]]:pcs,done:false}]};
@@ -248,9 +333,11 @@ function newPrompt(){
 function check(){
   if(!cur||cur.i>=cur.items.length||!armed||!held.size)return;
   const it=cur.items[cur.i],pcs=new Set([...held].map(m=>m%12));
-  if(![...pcs].every(p=>it.pcs.includes(p))||!it.req.every(p=>pcs.has(p)))return;
+  if(cur.v){it.msg=vcheck(it,held);if(it.msg){paintKb();return}if(set.vs==='l')cur.prev=[...held];if(!midiOn)for(const m of held)ep(m)}
+  else if(![...pcs].every(p=>it.pcs.includes(p))||!it.req.every(p=>pcs.has(p)))return;
   const ms=performance.now()-last;
-  if(!it.shown&&it.name){(st.c[it.name]=st.c[it.name]||[]).push(ms);st.c[it.name]=st.c[it.name].slice(-20);sess.n++;sess.sum+=ms}
+  if(cur.v){if(!it.shown){(st.v[it.rec]=st.v[it.rec]||[]).push(ms);st.v[it.rec]=st.v[it.rec].slice(-20);sess.n++;sess.sum+=ms}}
+  else if(!it.shown&&it.name){(st.c[it.name]=st.c[it.name]||[]).push(ms);st.c[it.name]=st.c[it.name].slice(-20);sess.n++;sess.sum+=ms}
   else if(!it.shown){
     (st.k[cur.k.pc]=st.k[cur.k.pc]||[]).push(ms);(st.d[it.d]=st.d[it.d]||[]).push(ms);
     st.k[cur.k.pc]=st.k[cur.k.pc].slice(-20);st.d[it.d]=st.d[it.d].slice(-20);
@@ -260,11 +347,11 @@ function check(){
   $('kb').classList.add('good');setTimeout(()=>$('kb').classList.remove('good'),350);
   if(!midiOn)setTimeout(()=>{held.clear();paintKb()},350);
   save();
-  if(cur.i>=cur.items.length){cancelAnimationFrame(tick);$('tm').textContent=(ms/1000).toFixed(1)+'초';render();setTimeout(newPrompt,700)}
+  if(cur.i>=cur.items.length){cancelAnimationFrame(tick);$('tm').textContent=(ms/1000).toFixed(1)+'초';render();nextT=setTimeout(newPrompt,700)}
   else render();
 }
 function noteOn(m){held.add(m);armed=true;paintKb();check()}
-function noteOff(m){held.delete(m);paintKb()}
+function noteOff(m){held.delete(m);if(cur&&cur.v&&!midiOn)check();paintKb()}
 
 /* MIDI */
 let access=null;
@@ -275,7 +362,7 @@ function bindInputs(){
   $('midi').classList.toggle('on',midiOn);
   $('mst').textContent=midiOn?'연결됨: '+ins.map(i=>i.name).join(', '):'MIDI 는 열렸지만 건반이 안 보여요. 블루투스로 FP-30X 를 먼저 연결해요.';
   $('clear').disabled=midiOn;
-  LO=midiOn?36:48;HI=midiOn?84:72;held.clear();drawKb();
+  held.clear();drawKb();
 }
 $('mbtn').onclick=async()=>{
   if(!navigator.requestMIDIAccess){$('mst').textContent='이 브라우저는 MIDI 건반을 못 읽어요. 아이폰이면 아래 「아이폰에서 FP-30X 연결하기」를 봐요. 화면 건반으로는 지금 바로 할 수 있어요.';return}
@@ -293,6 +380,15 @@ $('clear').onclick=()=>{held.clear();paintKb()};
 /* 화면 */
 function render(){
   if(!cur){$('pk').textContent='시작을 눌러요';$('pd').textContent='·';$('pn').textContent='';$('seq').innerHTML='';$('show').disabled=true}
+  else if(cur.v){
+    const n=cur.items.length,it=cur.items[Math.min(cur.i,n-1)],lead=set.vs==='l';
+    $('pk').textContent=lead?'이어 잡기 · '+cur.k.n+' 키':set.vs==='s'?'펼쳐 잡기':'얹어 잡기';
+    $('pd').textContent=it.name;
+    $('pn').textContent=it.shown?it.sp.join(' '):lead||!set.hint?'':set.vs==='s'?'근음 맨 아래, 한 옥타브보다 넓게':'얹을 음 '+it.q.x;
+    $('seq').innerHTML=lead?cur.items.map((x,i)=>`<span class="${x.done?'ok':i===cur.i?'now':''}">${x.d} · ${x.name}</span>`).join(''):'';
+    $('tinfo').textContent=lead?`${Math.min(cur.i+1,n)} / ${n} 코드`:'';
+    $('show').disabled=cur.i>=n;
+  }
   else if(cur.items[0].name){
     const it=cur.items[0];
     $('pk').textContent='코드 이름';$('pd').textContent=it.name;
@@ -315,8 +411,12 @@ function seg(id,opts,v0,fn){
   $(id).innerHTML=opts.map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(v)===String(v0)}">${t}</button>`).join('');
   $(id).onclick=e=>{const b=e.target.closest('button');if(b){fn(b.dataset.v);save();render()}};
 }
+const stop=()=>{clearTimeout(nextT);cur=null;ans=null;held.clear();cancelAnimationFrame(tick);drawKb()};
 function renderSet(){
-  seg('mode',[['name','코드 이름'],['one','키·도수'],['prog','진행']],set.mode,v=>{set.mode=v;cur=null;cancelAnimationFrame(tick)});
+  seg('mode',[['name','코드 이름'],['one','키·도수'],['prog','진행'],['voi','보이싱']],set.mode,v=>{set.mode=v;stop()});
+  seg('vs',VSTEP,set.vs,v=>{set.vs=v;if(set.mode==='voi')stop()});
+  $('vsp').textContent=VSTEP.find(x=>x[0]===set.vs)[2];
+  seg('vt',[['maj','메이저'],['min','마이너'],['dom','7']],set.vt,v=>{set.vt=v});
   seg('nlv',NLV.map(x=>[x[0],x[1]]),set.nlv,v=>{set.nlv=+v});
   $('nlvp').textContent=NLV[set.nlv-1][2]+' 느린 코드가 더 자주 나와요.';
   seg('grp',GRP.map(g=>[g[0],g[1]]),set.grp,v=>{set.grp=v});
@@ -336,7 +436,9 @@ function renderStats(){
   const kr=CIRCLE.filter(pc=>st.k[pc]&&st.k[pc].length).map(pc=>[KEYS[pc].n,med(st.k[pc]),st.k[pc].length]);
   const dr=[1,2,3,4,5,6,7].filter(d=>st.d[d]&&st.d[d].length).map(d=>[L3[d-1],med(st.d[d]),st.d[d].length]);
   const cr=Object.entries(st.c).filter(([,a])=>a.length).map(([n,a])=>[n,med(a),a.length]).sort((a,b)=>b[1]-a[1]).slice(0,10);
+  const vr=Object.entries(st.v).filter(([,a])=>a.length).map(([n,a])=>[n,med(a),a.length]).sort((a,b)=>b[1]-a[1]).slice(0,10);
   let h='';
+  if(vr.length)h+='<h3>보이싱 · 느린 10개</h3>'+bars(vr);
   if(cr.length)h+='<h3>코드 이름 · 느린 10개</h3>'+bars(cr);
   if(kr.length)h+='<h3>키마다 (가운뎃값, 5도권 순)</h3>'+bars(kr)+'<h3>도수마다</h3>'+bars(dr);
   if(h)$('bars').innerHTML=h;
@@ -348,10 +450,11 @@ $('next').onclick=newPrompt;
 $('show').onclick=()=>{
   if(!cur)return;const it=cur.items[cur.i];if(!it)return;
   if(!it.shown){it.shown=true;sess.skip++}
+  if(cur.v){ans=vanswer(it);render();return}
   const b=48+((it.pcs[0]-48)%12+12)%12;ans=[b];for(const p of it.pcs.slice(1)){let m=ans[ans.length-1]+1;while(m%12!==p)m++;ans.push(m)}
   render();
 };
-$('reset').onclick=e=>{const b=e.currentTarget;if(b.dataset.c){st={k:{},d:{}};save();delete b.dataset.c;b.textContent='기록 지우기';$('bars').innerHTML='<p>기록을 지웠어요.</p>';render()}else{b.dataset.c=1;b.textContent='한 번 더 누르면 지워져요'}};
+$('reset').onclick=e=>{const b=e.currentTarget;if(b.dataset.c){st=blank();save();delete b.dataset.c;b.textContent='기록 지우기';$('bars').innerHTML='<p>기록을 지웠어요.</p>';render()}else{b.dataset.c=1;b.textContent='한 번 더 누르면 지워져요'}};
 window.claude?.hot?.snapshot?.(()=>({set,sess}));
 const boot=d=>{if(d&&d.set)Object.assign(set,d.set);if(d&&d.sess)sess=d.sess;$('key').value=set.key;drawKb();render()};
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data??{});

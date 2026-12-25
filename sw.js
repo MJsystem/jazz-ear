@@ -1,5 +1,5 @@
 // 먼저 저장해 둔 것을 내주고, 뒤에서 새 판을 받아 저장한다. 고친 판은 다음에 열 때 보인다.
-const V = "jazz-ear-v2";
+const V = "jazz-ear-v3";
 const FILES = ["./", "index.html", "quiz.html", "drill.html", "voicing.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png"];
 
 self.addEventListener("install", (e) => {
