@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>보이싱 비교 듣기</title>
+<meta name="description" content="악보의 코드 기호에 음을 얹어 풍성하게 만드는 법을 기본 코드와 번갈아 들으며 익히는 페이지.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c1613">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="귀와 손">
+<style>
+nav.top{display:flex;flex-wrap:wrap;gap:0 22px;padding:0 max(5vw,16px);background:#1c1613}
+nav.top a{color:#d8cec4;text-decoration:none;padding:12px 0;font-size:15px;border-bottom:3px solid transparent}
+nav.top a[aria-current=page]{color:#fff;font-weight:700;border-color:#d9302a}
+nav.top a:focus-visible{outline:3px solid #d9302a;outline-offset:2px}
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf8,#141110);--ink:light-dark(#191512,#f3eee8);--mut:light-dark(#6b625a,#a99f95);--line:light-dark(#e4ddd4,#2e2724);--card:light-dark(#ffffff,#1e1a18);--red:#d9302a;--case:#1c1613}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3.5vw,44px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1100px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0}
+header p{margin:6px 0 0;color:var(--mut);max-width:68ch}
+.case{background:var(--case);color:#f3eee8;padding-top:18px;position:sticky;top:0;z-index:2}
+.now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px;margin-bottom:10px;min-height:52px}
+#cn{font-size:clamp(30px,6vw,48px);font-weight:700;line-height:1}
+#nn{color:#cfc5bb;font-size:17px}
+.felt{height:6px;background:var(--red);border-radius:2px 2px 0 0}
+svg#kb{display:block;width:100%;height:auto;max-height:22vh}
+.w{fill:#f7f3ee;stroke:#2a211d}.b{fill:#120e0c}
+.l{fill:#a11d17!important}.r{fill:#e8574d!important}
+.legend{display:flex;gap:16px;font-size:14px;color:#cfc5bb;padding:8px 0 14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+h2{font-size:24px;margin:0 0 6px}
+.sec{border-top:1px solid var(--line)}
+.sec>.in>p{margin:0 0 14px;color:var(--mut);max-width:70ch}
+.rows{display:grid;gap:10px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.row b{font-size:20px}
+.row b small{font-size:15px;font-weight:600;color:var(--red);margin-left:8px}
+.row p{margin:4px 0 0;color:var(--mut);font-size:15px}
+.row.base{background:transparent;border-style:dashed}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;color:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 14px;cursor:pointer}
+button.p{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line);word-break:keep-all}
+th{color:var(--mut);font-weight:600}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<nav class="top"><a href="./">귀와 손</a><a href="quiz.html">청음 퀴즈</a><a href="drill.html">코드 드릴</a><a href="voicing.html" aria-current="page">보이싱</a></nav>
+<header class="band"><div class="in">
+  <h1>보이싱 비교 듣기</h1>
+  <p>악보에 G 라고만 적혀 있어도, 음을 하나 얹거나 자리를 펼치면 소리가 풍성해져요. 한 번에 하나만 바꿔서 기본과 번갈아 들어요.</p>
+</div></header>
+
+<section class="band case"><div class="in">
+  <div class="now"><span id="cn">▶ 를 눌러 들어요</span><span id="nn"></span></div>
+  <div class="felt"></div>
+  <svg id="kb" aria-label="건반. 지금 나는 음이 칠해진다. 짙은 빨강은 왼손, 밝은 빨강은 오른손"></svg>
+  <div class="legend"><span><i style="background:#a11d17"></i>왼손</span><span><i style="background:#e8574d"></i>오른손</span></div>
+</div></section>
+
+<div id="secs"></div>
+
+<section class="band sec"><div class="in">
+  <h2>어떤 음을 얹어도 되나</h2>
+  <p>가장 중요한 규칙 하나: <b>코드 음의 반음 위에 오는 음은 부딪혀요.</b> 그 밖의 키 안의 음은 대부분 얹을 수 있어요. 숫자는 코드 근음에서 센 도수예요.</p>
+  <div class="scroll"><table>
+    <thead><tr><th>코드 (G 키에서)</th><th>먼저 넣어 볼 음</th><th>조심할 음</th></tr></thead>
+    <tbody>
+      <tr><td><b>메이저 1·4도</b><br>G, C</td><td>9 · 6 · maj7</td><td>4 — 3음 바로 반음 위라 부딪혀요. 쓰려면 3음을 빼고 sus4 로</td></tr>
+      <tr><td><b>메이저 5도</b><br>D</td><td>7(단7) → 9 · 13 · sus4</td><td>maj7 — 5도는 늘 7(도미넌트)이에요</td></tr>
+      <tr><td><b>마이너 2·6도</b><br>Am, Em</td><td>7 · 9 · 11</td><td>♭6 — 다른 코드(maj7)로 들려 버려요</td></tr>
+      <tr><td><b>마이너 3도</b><br>Bm</td><td>7 · 11</td><td>9 — 키 밖 음(C♯)이라 낯설게 들려요</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const OFF=[0,2,4,5,7,9,11];
+const NM=['C','C♯','D','E♭','E','F','F♯','G','G♯','A','B♭','B'];
+/* l=왼손, r=오른손 MIDI. then=다음에 풀리는 코드 */
+const G_RES={n:'G',l:[43,50],r:[55,59,62]};
+const SECS=[
+  {t:'메이저 코드에 한 음 얹기',d:'왼손은 G 그대로, 오른손 맨 위 G 하나만 다른 음으로 바꿔요.',base:{n:'G',l:[43,50],r:[59,62,67]},items:[
+    {n:'Gadd9',add:'G → A (9)',r:[59,62,69],s:'밝고 열린 느낌. J-pop·발라드에서 가장 많이 써요. 처음 하나만 익힌다면 이거예요.'},
+    {n:'G6',add:'G → E (6)',r:[59,62,64],s:'따뜻하고 옛날 재즈·스윙 느낌. 곡 끝 1도에 잘 어울려요.'},
+    {n:'Gmaj7',add:'G → F♯ (7)',r:[59,62,66],s:'세련되고 몽환적이에요. 키의 1도와 4도에서만 써요.'},
+    {n:'G에 C 얹기',add:'G → C (4, 피할 음)',r:[59,60,62],s:'C 가 3음 B 바로 반음 위라 부딪혀요. 이렇게 안 쓰려고 규칙을 알아 두는 거예요.'}]},
+  {t:'같은 세 음, 자리만 바꾸기',d:'G B D 세 음 그대로인데 어디에 두느냐로 소리가 달라져요. 얹는 음보다 이게 먼저예요.',base:{n:'G 낮게 몰기',l:[43,47,50],r:[]},items:[
+    {n:'G 펼치기',add:'왼손 근음·5음, 오른손 위로',l:[43,50],r:[59,62,67],s:'낮은 데서 3음(B)을 빼고 위로 올리면 맑아져요. 낮은 음끼리 붙은 3도는 탁해요. 반주의 기본 모양이에요.'},
+    {n:'G 높게 몰기',add:'베이스 없이 위에서만',l:[],r:[67,71,74],s:'근음이 낮게 없으면 가볍고 떠 있어요. 밴드에선 베이스가 있으니 이렇게 치기도 해요.'}]},
+  {t:'마이너 코드에 한 음 얹기',d:'G 키의 6m 인 Em. 오른손 맨 위 E 하나만 바꿔요.',base:{n:'Em',l:[40,47],r:[55,59,64]},items:[
+    {n:'Em7',add:'E → D (7)',r:[55,59,62],s:'부드럽고 덜 슬퍼요. 마이너는 7을 넣는 게 거의 기본이에요.'},
+    {n:'Em(add9)',add:'E → F♯ (9)',r:[55,59,66],s:'촉촉하고 애틋해요. 발라드 6m 에 자주 써요.'},
+    {n:'Em11',add:'E → A (11)',r:[55,59,69],s:'넓고 공중에 뜬 느낌. 시티팝·네오소울 맛이에요.'},
+    {n:'Em에 C 얹기',add:'E → C (♭6, 조심할 음)',r:[55,59,60],s:'Em 이 아니라 Cmaj7 처럼 들려 코드가 바뀌어 버려요.'}]},
+  {t:'5도(도미넌트) 코드 — 재즈 맛이 나는 곳',d:'G 키의 5도 D7. 1도 G 로 풀리는 것까지 들어요. 오른손 맨 위 D 하나만 바꿔요.',base:{n:'D7',l:[38,45],r:[54,60,62]},then:G_RES,items:[
+    {n:'D9',add:'D → E (9)',r:[54,60,64],s:'7의 긴장이 부드럽고 풍성해져요.'},
+    {n:'D13',add:'D → B (13)',r:[54,60,71],s:'재즈 피아노에서 가장 자주 듣는 5도 소리예요.'},
+    {n:'D7(♭9)',add:'D → E♭ (♭9)',r:[54,60,63],s:'어둡고 강한 긴장. 키 밖 음이라 1도로 풀릴 때 쾌감이 커요.'},
+    {n:'D7sus4',add:'F♯ → G (sus4)',r:[55,60,62],s:'3음을 4음으로 올려 긴장을 미뤄요. 가스펠·팝 끝맺음에 자주 나와요.'}]}
+];
+const PROGS=[
+  {t:'진행에 넣어 보기 — 1-5-6-4',d:'G D Em C. 같은 진행을 3화음 그대로와, 음을 얹고 가까운 음으로 이어 잡은 판으로 비교해요.',a:{n:'3화음 그대로',seq:[['G',[43],[55,59,62]],['D',[38],[54,57,62]],['Em',[40],[55,59,64]],['C',[36],[55,60,64]]]},
+    b:{n:'풍성하게',seq:[['Gadd9',[43,50],[59,62,69]],['Dadd9',[38,45],[57,64,66]],['Em9',[40,47],[55,62,66]],['Cmaj7',[36,43],[55,59,64]]]},s:'오른손 음이 하나하나 바로 옆 음으로만 옮겨 가요(B→A→G→G, A→F♯→F♯→E). 손을 크게 옮기지 않고 가까운 음으로 잇는 게 보이스 리딩이에요.'},
+  {t:'진행에 넣어 보기 — 2-5-1 (재즈 기본)',d:'Am D G. 3화음과 재즈식(9·13 을 얹은 7화음)을 비교해요.',a:{n:'3화음 그대로',seq:[['Am',[45],[57,60,64]],['D',[38],[54,57,62]],['G',[43],[55,59,62]]]},
+    b:{n:'재즈식',seq:[['Am9',[45,52],[60,67,71]],['D13',[38],[60,66,71]],['Gmaj9',[43,50],[59,66,69]]]},s:'오른손 세 음이 거의 제자리에서 한 음씩만 반음·온음 내려가요(G→F♯, C→B, B→A). 재즈 반주가 매끄럽게 들리는 이유예요.'}
+];
+
+/* 건반 */
+{
+  let w=0,ws='',bs='';
+  for(let m=36;m<=84;m++){
+    if(OFF.includes(m%12)){ws+=`<rect class="w" data-m="${m}" x="${w*20}" y="0" width="20" height="100" rx="2"/>`;w++}
+    else bs+=`<rect class="b" data-m="${m}" x="${w*20-6}" y="0" width="12" height="60" rx="1.5"/>`;
+  }
+  $('kb').setAttribute('viewBox',`0 0 ${w*20} 102`);$('kb').innerHTML=ws+bs;
+}
+const keys=[...$('kb').querySelectorAll('rect')];
+function show(c){
+  for(const k of keys){const m=+k.dataset.m;k.classList.toggle('l',!!c&&c.l.includes(m));k.classList.toggle('r',!!c&&c.r.includes(m))}
+  $('cn').textContent=c?c.n:'▶ 를 눌러 들어요';
+  $('nn').textContent=c?[...c.l,...c.r].map(m=>NM[m%12]).join(' '):'';
+}
+
+/* 소리 */
+let ac,out,live=[],timers=[];
+function init(){
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ac=new (window.AudioContext||window.webkitAudioContext)();const c=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=.55;out.connect(c);c.connect(ac.destination)}
+  if(ac.state==='suspended')ac.resume();
+}
+function ep(m,t,dur,v){
+  const f=440*2**((m-69)/12),c=ac.createOscillator(),md=ac.createOscillator(),mg=ac.createGain(),a=ac.createGain();
+  c.frequency.value=f;md.frequency.value=f;
+  mg.gain.setValueAtTime(f*(m<52?.6:1.3),t);mg.gain.exponentialRampToValueAtTime(f*.08+.01,t+.8);
+  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(v,t+.006);a.gain.setTargetAtTime(v*.3,t+.01,.5);a.gain.setTargetAtTime(.0001,t+dur,.15);
+  md.connect(mg);mg.connect(c.frequency);c.connect(a);a.connect(out);
+  for(const o of[c,md]){o.start(t);o.stop(t+dur+1);live.push(o)}
+}
+function play(list){/* list: [{n,l,r,dur}] */
+  init();for(const o of live)try{o.stop()}catch(e){}live=[];timers.forEach(clearTimeout);timers=[];
+  let t=ac.currentTime+.06;const t0=t;
+  for(const c of list){
+    c.l.forEach(m=>ep(m,t,c.dur,.22));c.r.forEach((m,i)=>ep(m,t+i*.015,c.dur,.15));
+    timers.push(setTimeout(()=>show(c),(t-t0)*1000));t+=c.dur+.15;
+  }
+  timers.push(setTimeout(()=>show(null),(t-t0)*1000+400));
+}
+
+/* 화면 */
+const items=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let h='';
+SECS.forEach((s,si)=>{
+  const base={...s.base};
+  const seqOf=c=>s.then?[{...c,dur:1.5},{...s.then,dur:1.4}]:[{...c,dur:2}];
+  items.push(seqOf(base));const bi=items.length-1;
+  h+=`<section class="band sec"><div class="in"><h2>${esc(s.t)}</h2><p>${esc(s.d)}</p><div class="rows">`;
+  h+=`<div class="row base"><div><b>${esc(base.n)}<small>기본</small></b><p>먼저 이걸 들어요.</p></div><div class="btns"><button class="p" data-i="${bi}">▶ 기본</button></div></div>`;
+  for(const it of s.items){
+    const c={n:it.n,l:it.l||base.l,r:it.r||base.r};
+    items.push(seqOf(c));const ii=items.length-1;
+    items.push([...seqOf(base),...seqOf(c)]);const ai=items.length-1;
+    h+=`<div class="row"><div><b>${esc(it.n)}<small>${esc(it.add)}</small></b><p>${esc(it.s)}</p></div><div class="btns"><button class="p" data-i="${ii}">▶ 듣기</button><button data-i="${ai}">기본 → 이것</button></div></div>`;
+  }
+  h+='</div></div></section>';
+});
+for(const p of PROGS){
+  const mk=v=>v.seq.map(([n,l,r])=>({n,l,r,dur:1.3}));
+  items.push(mk(p.a));const a=items.length-1;items.push(mk(p.b));const b=items.length-1;items.push([...mk(p.a),...mk(p.b)]);const ab=items.length-1;
+  h+=`<section class="band sec"><div class="in"><h2>${esc(p.t)}</h2><p>${esc(p.d)}</p><div class="rows">
+    <div class="row base"><div><b>${esc(p.a.n)}<small>${p.a.seq.map(x=>esc(x[0])).join(' → ')}</small></b></div><div class="btns"><button class="p" data-i="${a}">▶ 기본</button></div></div>
+    <div class="row"><div><b>${esc(p.b.n)}<small>${p.b.seq.map(x=>esc(x[0])).join(' → ')}</small></b><p>${esc(p.s)}</p></div><div class="btns"><button class="p" data-i="${b}">▶ 듣기</button><button data-i="${ab}">기본 → 이것</button></div></div>
+  </div></div></section>`;
+}
+$('secs').innerHTML=h;
+$('secs').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(b)play(items[+b.dataset.i])});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
