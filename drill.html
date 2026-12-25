@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>12키 코드 드릴</title>
-<meta name="claude:search" content="화면에 뜬 코드 이름(예: Fm7)이나 키와 도수(예: E♭ 키의 2m)를 보고 건반으로 그 코드를 바로 잡는 반응 속도 연습. 느린 코드가 더 자주 나온다. 블루투스나 USB MIDI 건반을 Web MIDI 로 읽고, 안 되면 화면 건반을 눌러 답한다. 5도권으로 12키를 돌며 키마다, 도수마다 걸린 시간을 막대로 쌓는다. 어두운 피아노 케이스와 빨간 펠트 띠 아래 건반 그림이 화면 위를 채운다.">
+<meta name="claude:search" content="화면에 뜬 코드 이름이나 키와 도수를 보고 건반으로 코드를 잡고, 코드의 3·7·9음을 찾고, 아르페지오를 순서대로 치는 반응 속도 연습. 연습 중인 곡의 코드만 넣어 풀 수도 있다. 느린 코드가 더 자주 나온다. 블루투스나 USB MIDI 건반을 Web MIDI 로 읽고, 안 되면 화면 건반을 눌러 답한다. 5도권으로 12키를 돌며 키마다, 도수마다 걸린 시간을 막대로 쌓는다. 어두운 피아노 케이스와 빨간 펠트 띠 아래 건반 그림이 화면 위를 채운다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
 <link rel="manifest" href="manifest.webmanifest">
@@ -31,9 +31,9 @@ h1{font-size:clamp(30px,5vw,46px);line-height:1.05;margin:0}
 h2{font-size:22px;margin:0 0 14px}
 button,select{font:inherit;color:inherit}
 button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px;cursor:pointer}
-button:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 button:disabled{opacity:.3;cursor:default}
-select{min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px}
+select,input{font:inherit;color:inherit;min-height:44px;font-size:16px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px}
 header.band{padding-bottom:16px}
 header p{margin:6px 0 0;color:var(--mut)}
 .case{background:var(--case);color:#f3eee8;padding-top:18px}
@@ -66,6 +66,13 @@ svg#kb{display:block;width:100%;height:auto;touch-action:manipulation;user-selec
 .opt label{display:block;font-weight:600;margin-bottom:6px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.opt[hidden]{display:none}
+.opt input{width:100%}
+.opt .row{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.opt .row>*{flex:1 1 110px}
+#songMsg.bad{color:var(--red);font-weight:600}
+#pn b{color:#1c1613;background:#f3eee8;border-radius:6px;padding:0 8px}
+#pn s{text-decoration:none;color:#5fd39a}
 .opt p{margin:6px 0 0;color:var(--mut);font-size:14px}
 .stats{border-top:1px solid var(--line)}
 .big{display:flex;flex-wrap:wrap;gap:12px 40px;margin-bottom:18px}
@@ -73,6 +80,7 @@ svg#kb{display:block;width:100%;height:auto;touch-action:manipulation;user-selec
 .big b{display:block;font-size:34px;color:var(--ink);line-height:1.1}
 h3{font-size:16px;margin:18px 0 6px}
 .bar{display:grid;grid-template-columns:6em minmax(0,1fr) 7em;gap:10px;align-items:center;margin:5px 0}
+.bar b{overflow-wrap:anywhere}
 .bar i{display:block;height:16px;background:var(--line);border-radius:4px;overflow:hidden}
 .bar i span{display:block;height:100%;background:var(--red)}
 .bar em{font-style:normal;color:var(--mut);font-size:14px;text-align:end}
@@ -108,15 +116,25 @@ h3{font-size:16px;margin:18px 0 6px}
   <h2>설정</h2>
   <div class="grid">
     <div class="opt"><label>문제</label><div class="seg" id="mode"></div><p>진행은 2-5-1, 4-5-3-6 처럼 자주 나오는 것에서 나와요. 다음 코드로 갈 때 가까운 음으로 옮겨 잡아 봐요.</p></div>
-    <div class="opt"><label>보이싱 단계</label><div class="seg" id="vs"></div><p id="vsp"></p></div>
-    <div class="opt"><label>얹을 코드</label><div class="seg" id="vt"></div><p>보이싱의 「얹기」에서 쓰여요. 메이저는 1·4도, 마이너는 2·6도, 7은 5도 자리에 어울리는 음이에요.</p></div>
-    <div class="opt"><label>도수</label><div class="seg" id="lv"></div><p>키·도수 문제에서 쓰여요.</p></div>
-    <div class="opt"><label>코드 이름 단계 (펼치기도 같이 써요)</label><div class="seg" id="nlv"></div><p id="nlvp"></p></div>
-    <div class="opt"><label>근음 묶음</label><div class="seg" id="grp"></div><p>코드 이름과 보이싱(펼치기·얹기) 문제에서 근음을 손 모양이 같은 메이저 묶음으로 좁혀요. 한 묶음이 빨라지면 다음으로 가요.</p></div>
-    <div class="opt"><label>키 돌리기</label><div class="seg" id="km"></div><p id="kmp"></p></div>
-    <div class="opt"><label for="key">고정 키</label><select id="key"></select></div>
-    <div class="opt"><label>코드</label><div class="seg" id="sev"></div><p>7화음에서는 5음을 빼고 근음·3음·7음만 잡아도 맞아요(쉘 보이싱).</p></div>
-    <div class="opt"><label>코드 이름 힌트</label><div class="seg" id="hint"></div><p>끄면 「E♭ 키의 2m = Fm」 을 머리로 바꾸는 것까지 연습해요. 그게 디그리로 생각하는 힘이에요.</p></div>
+    <div class="opt" data-o="scope"><label>문제 범위</label><div class="seg" id="scope"></div><p>「내 곡」이면 고른 곡의 키와 코드에서만 나와요. 보이싱의 「얹기」는 빼고요.</p></div>
+    <div class="opt" data-o="song"><label for="song">내 곡</label><select id="song"></select>
+      <div class="row"><input id="songT" aria-label="곡 이름" placeholder="곡 이름" maxlength="40"><select id="songK" aria-label="곡의 키"></select></div>
+      <div class="row"><input id="songC" aria-label="코드 순서" placeholder="G Bm7 A" maxlength="200" autocapitalize="off" autocorrect="off" spellcheck="false"></div>
+      <div class="row"><button id="songSave">고쳐 저장</button><button id="songNew">새 곡 추가</button><button id="songDel">이 곡 지우기</button></div>
+      <p id="songMsg">코드는 띄어 써요. 단조 곡은 조표가 같은 메이저를 골라요(B단조면 D).</p></div>
+    <div class="opt" data-o="find"><label>찾을 번호</label><div class="seg" id="fl"></div><p>코드의 근음을 1로 세요. 코드에 없는 번호는 그 키의 음에서 골라요. D 키의 A 에서 7은 G♯ 이 아니라 G 예요.</p></div>
+    <div class="opt" data-o="arp"><label>치는 순서</label><div class="seg" id="ap"></div>
+      <div class="row"><input id="apc" aria-label="직접 적은 순서" placeholder="1 5 8 10" maxlength="40" inputmode="numeric"></div>
+      <p id="apm">8은 한 옥타브 위 근음, 10은 한 옥타브 위 3음이에요. 「직접」을 고르면 적은 순서대로 나와요.</p></div>
+    <div class="opt" data-o="vs"><label>보이싱 단계</label><div class="seg" id="vs"></div><p id="vsp"></p></div>
+    <div class="opt" data-o="vt"><label>얹을 코드</label><div class="seg" id="vt"></div><p>보이싱의 「얹기」에서 쓰여요. 메이저는 1·4도, 마이너는 2·6도, 7은 5도 자리에 어울리는 음이에요.</p></div>
+    <div class="opt" data-o="lv"><label>도수</label><div class="seg" id="lv"></div><p>키 안에서 어느 코드까지 나올지 정해요.</p></div>
+    <div class="opt" data-o="nlv"><label>코드 이름 단계 (펼치기도 같이 써요)</label><div class="seg" id="nlv"></div><p id="nlvp"></p></div>
+    <div class="opt" data-o="grp"><label>근음 묶음</label><div class="seg" id="grp"></div><p>코드 이름과 보이싱(펼치기·얹기) 문제에서 근음을 손 모양이 같은 메이저 묶음으로 좁혀요. 한 묶음이 빨라지면 다음으로 가요.</p></div>
+    <div class="opt" data-o="km"><label>키 돌리기</label><div class="seg" id="km"></div><p id="kmp"></p></div>
+    <div class="opt" data-o="key"><label for="key">고정 키</label><select id="key"></select></div>
+    <div class="opt" data-o="sev"><label>코드</label><div class="seg" id="sev"></div><p>7화음에서는 5음을 빼고 근음·3음·7음만 잡아도 맞아요(쉘 보이싱).</p></div>
+    <div class="opt"><label>힌트</label><div class="seg" id="hint"></div><p>코드 이름, 키의 음, 치는 음 이름을 보여 줘요. 끄면 「E♭ 키의 2m = Fm」 을 머리로 바꾸는 것까지 연습해요. 그게 디그리로 생각하는 힘이에요.</p></div>
   </div>
 </div></section>
 
@@ -140,6 +158,8 @@ h3{font-size:16px;margin:18px 0 6px}
     <li>처음엔 1·4·5 만, 힌트 켜고. 키마다 2초 안쪽이 되면 힌트를 꺼요.</li>
     <li>키 돌리기는 5도권으로. C → F → B♭ … 로 12키를 한 바퀴 돌아요.</li>
     <li>메이저 코드 이름이 2초 안쪽으로 나오면 보이싱으로 가요. 펼치기 → 얹기 → 이어 잡기 순서예요.</li>
+    <li>코드를 보고 번호가 바로 안 떠오르면 「음 찾기」로 3·5 → 7 → 9 를 익혀요. 한 음만 누르니 폰으로도 돼요.</li>
+    <li>왼손을 펼쳐 치는 곡은 「아르페지오」로 순서를 익혀요. 피아노를 연결하고 하는 게 좋아요.</li>
     <li>기록에서 가장 긴 막대(느린 키)를 고정 키로 따로 연습해요.</li>
   </ol>
 </div></section>
@@ -177,8 +197,8 @@ const VSTEP=[['s','펼치기','근음을 맨 아래에 두고, 맨 위 음까지
 const isB=pc=>[1,3,6,8,10].includes(pc);
 const shape=pcs=>pcs.slice(0,3).map(p=>isB(p)?'검':'흰').join('-');
 const chordName=(r,q)=>(q[0]==='m'?Rm:RM)[r]+QUAL[q][1];
-let set={mode:'name',lv:1,km:'circle',key:'0',sev:false,hint:true,cpos:0,ccount:0,nlv:1,grp:'all',vs:'s',vt:'maj'};
-const blank=()=>({k:{},d:{},c:{},v:{}});
+let set={mode:'name',lv:1,km:'circle',key:'0',sev:false,hint:true,cpos:0,ccount:0,nlv:1,grp:'all',vs:'s',vt:'maj',scope:'all',fl:1,ap:'w',apc:'1 5 8 10',song:0,songs:[{t:'Second Run',k:2,c:'G Bm7 A'}]};
+const blank=()=>({k:{},d:{},c:{},v:{},f:{},a:{}});
 let st=blank();
 let sess={n:0,sum:0,skip:0};
 try{Object.assign(set,JSON.parse(localStorage.getItem('drill.set')||'{}'));st={...blank(),...JSON.parse(localStorage.getItem('drill.st')||'{}')}}catch(e){}
@@ -192,7 +212,7 @@ const nname=(pc,k)=>{if(k){const i=OFF.findIndex(o=>(k.pc+o)%12===pc);if(i>=0)re
 /* 건반 */
 let LO=48,HI=72;const held=new Set();let midiOn=false;
 function drawKb(){
-  LO=midiOn?36:48;HI=midiOn?84:set.mode==='voi'?81:72;
+  LO=midiOn?36:48;HI=midiOn?84:set.mode==='voi'||set.mode==='arp'?81:72;
   let wi=0,ws='',bs='';const W=20;
   for(let m=LO;m<=HI;m++){
     if(OFF.includes(m%12)){ws+=`<rect class="k w" data-m="${m}" x="${wi*W}" y="0" width="${W}" height="116" rx="2"/>`;wi++}
@@ -204,6 +224,7 @@ let ans=null;
 function paintKb(){
   for(const r of $('kb').querySelectorAll('rect')){const m=+r.dataset.m;r.classList.toggle('on',held.has(m));r.classList.toggle('ans',!!ans&&ans.includes(m)&&!held.has(m));r.classList.toggle('prev',!!cur&&!!cur.v&&!!cur.prev&&cur.i<cur.items.length&&cur.prev.includes(m))}
   const k=cur&&cur.k;
+  if(cur&&cur.solo){$('held').textContent=cur.msg||(cur.solo==='find'?'한 음만 눌러요. 옥타브는 어디든 돼요.':'번호 순서대로 한 음씩 눌러요. 첫 음은 어느 옥타브든 돼요.');return}
   const vi=cur&&cur.v&&cur.items[cur.i],nm=pc=>vi?vname(vi,pc):nname(pc,k);
   $('held').textContent=held.size?'누른 음: '+[...held].sort((a,b)=>a-b).map(m=>nm(m%12)).join(' ')+(vi&&vi.msg?' — '+vi.msg:''):(midiOn?'피아노로 코드를 잡아요.':'화면 건반을 눌러 코드를 넣어요.');
 }
@@ -228,7 +249,7 @@ function pickKey(){
   if(set.km==='rand')return rnd(KEYS);
   const k=KEYS[CIRCLE[set.cpos%12]];
   set.ccount++;
-  if(set.mode!=='one'||set.ccount>=4){set.cpos=(set.cpos+1)%12;set.ccount=0}
+  if(!['one','find'].includes(set.mode)||set.ccount>=4){set.cpos=(set.cpos+1)%12;set.ccount=0}
   return k;
 }
 /* 코드의 근음 글자에서 3·5·7음 글자를 세어 이름을 붙인다 (Cm7 = C E♭ G B♭) */
@@ -270,6 +291,7 @@ function pickV(){
   const it=c[i][1]();it.rec=c[i][0];return it;
 }
 function newVoicing(){
+  if(inSong()){cur=songVoicing();return}
   if(set.vs==='l'){
     const k=pickKey(),degs=rnd(PROGS);
     cur={v:true,k,i:0,prev:null,items:degs.map(d=>{const q=VQ[VLEAD[d]],pc=(k.pc+OFF[d-1])%12,it=vitem(k.s[d-1],pc,q,k.s[d-1]+q.s);it.rec=k.n+' 이어 잡기';it.d=d;return it})};
@@ -303,11 +325,99 @@ function vcheck(it,notes){
   }
   return'';
 }
+/* 내 곡. n 은 [근음에서 반음, 번호] */
+const T3=[0,1],SQ={'':[[4,3],[7,5]],m:[[3,3],[7,5]],maj7:[[4,3],[7,5],[11,7]],m7:[[3,3],[7,5],[10,7]],'7':[[4,3],[7,5],[10,7]],dim:[[3,3],[6,5]],'m7♭5':[[3,3],[6,5],[10,7]],dim7:[[3,3],[6,5],[9,7]],aug:[[4,3],[8,5]],sus4:[[5,4],[7,5]],'7sus4':[[5,4],[7,5],[10,7]],sus2:[[2,2],[7,5]],'6':[[4,3],[7,5],[9,6]],m6:[[3,3],[7,5],[9,6]],add9:[[4,3],[7,5],[2,9]],'9':[[4,3],[7,5],[10,7],[2,9]],m9:[[3,3],[7,5],[10,7],[2,9]],maj9:[[4,3],[7,5],[11,7],[2,9]]};
+const SALIAS={M:'',maj:'',M7:'maj7',min:'m','-':'m',min7:'m7','-7':'m7',sus:'sus4','+':'aug','°':'dim','°7':'dim7','ø':'m7♭5','m7b5':'m7♭5','m7-5':'m7♭5',M9:'maj9',min9:'m9'};
+function parseChord(w){
+  const m=/^([A-Ga-g])([#♯b♭]?)([^/]*)(\/[A-Ga-g][#♯b♭]?)?$/.exec(w);if(!m)return null;
+  let q=m[3];if(!(q in SQ))q=SALIAS[q];if(q===undefined||!(q in SQ))return null;
+  const rn=m[1].toUpperCase()+(m[2]?/[#♯]/.test(m[2])?'♯':'♭':''),r=(NAT[LET.indexOf(rn[0])]+(rn[1]==='♯'?1:rn[1]?-1:0)+12)%12;
+  return{rn,r,name:rn+q,n:[T3,...SQ[q]]};
+}
+const parseSong=s=>s.trim().split(/[\s,|]+/).filter(Boolean).map(w=>[w,parseChord(w)]);
+const songOk=s=>s&&typeof s.c==='string'&&KEYS[s.k]&&parseSong(s.c).length>0&&parseSong(s.c).every(x=>x[1]);
+if(!Array.isArray(set.songs))set.songs=[];
+set.songs=set.songs.filter(songOk);if(!set.songs.length)set.songs=[{t:'Second Run',k:2,c:'G Bm7 A'}];
+if(!set.songs[set.song])set.song=0;
+const song=()=>{const s=set.songs[set.song];return{t:s.t,k:KEYS[s.k],ch:parseSong(s.c).map(x=>x[1])}};
+const inSong=()=>set.scope==='song'&&(['name','find','arp'].includes(set.mode)||(set.mode==='voi'&&set.vs!=='a'));
+/* 네 음부터는 완전5도를 빼도 맞다 */
+const reqOf=c=>c.n.filter(x=>!(c.n.length>3&&x[0]===7)).map(x=>x[0]);
+const spellC=c=>spell(c.rn,c.n.map(x=>x[0]),c.n.map(x=>x[1]-1));
+const diat=(k,d,s)=>{const pcs=chordOf(k,d,s);return{rn:k.s[d-1],r:pcs[0],name:cname(k,d,s),n:pcs.map((p,i)=>[(p-pcs[0]+12)%12,1+2*i])}};
+/* 코드의 n번째 음. 코드에 있으면 그 음, 없으면 키의 음. 정할 수 없으면 null */
+function tone(c,k,n){
+  const st=(n-1)%7+1,o=Math.floor((n-1)/7)*12,hit=c.n.find(x=>(x[1]-1)%7+1===st);let s;
+  if(hit)s=hit[0];
+  else{const i=OFF.findIndex(x=>(k.pc+x)%12===c.r);if(i<0||st===3||st===5)return null;s=(OFF[(i+st-1)%7]-OFF[i]+12)%12}
+  return{s:s+o,pc:(c.r+s)%12,own:!!hit,nm:spell(c.rn,[s],[st-1])[0]};
+}
+const FL=[[1,'3·5',[3,5]],[2,'+ 7',[3,5,7]],[3,'+ 9',[3,5,7,9]],[4,'+ 4·6',[3,5,7,9,4,6]]];
+const AP=[['w','1-5-8-10'],['u','1-3-5-8'],['z','1-5-3-5'],['d','1-3-5-8-5-3'],['c','직접']];
+const parseAp=s=>{const a=(s.match(/\d+/g)||[]).map(Number);return a.length>1&&a.length<13&&a.every(n=>n>0&&n<14)?a:null};
+function apSteps(c,k){
+  const has7=c.n.some(x=>x[1]===7),nums=set.ap==='c'?parseAp(set.apc)||[1,5,8,10]:AP.find(x=>x[0]===set.ap)[1].split('-').map(Number).map(n=>n===8&&has7&&set.ap!=='w'?7:n);
+  return nums.map(n=>{let t=tone(c,k,n);if(!t&&(n-1)%7===2){n+=c.n.some(x=>x[1]===4)?1:-1;t=tone(c,k,n)}return t&&{...t,n}}).filter(Boolean);
+}
+function weighted(all,store){
+  const w=all.map(x=>{const t=store[x.rec];return t&&t.length?Math.max(.5,med(t)/1000)**2:9});
+  let x=Math.random()*w.reduce((a,b)=>a+b,0),i=0;while(i<all.length-1&&(x-=w[i])>0)i++;return all[i];
+}
+function newSolo(){
+  const S=inSong()?song():null,k=S?S.k:pickKey();
+  if(set.mode==='find'){
+    const chs=S?S.ch:POOLS[set.lv].map(d=>diat(k,d,false)),all=[],prev=cur&&cur.items[0].rec;
+    for(const c of chs)for(const n of FL[set.fl-1][2]){const a=tone(c,k,n),rec=`${c.name}의 ${n} (${k.n})`;if(a&&!all.some(x=>x.rec===rec))all.push({c,n,a,rec,done:false})}
+    const o=all.filter(x=>x.rec!==prev);cur={solo:'find',k,i:0,items:[weighted(o.length?o:all,st.f)]};
+  }else{
+    const p=POOLS[set.lv],ch=S?S.ch:rnd(PROGS.filter(x=>x.every(d=>p.includes(d)))).map(d=>diat(k,d,set.sev));
+    cur={solo:'arp',k,i:0,at:0,base:null,items:ch.map(c=>({c,rec:c.name,steps:apSteps(c,k),done:false}))};
+  }
+}
+function soloHit(m){
+  if(!cur||cur.i>=cur.items.length)return;
+  const it=cur.items[cur.i],pc=m%12,c=it.c;let done=false;cur.msg='';
+  if(cur.solo==='find'){
+    if(pc===it.a.pc){done=true;cur.msg=`맞아요. ${c.name} 의 ${it.n}: ${it.a.nm}`}
+    else{
+      const i=OFF.findIndex(o=>(cur.k.pc+o)%12===c.r),j=OFF.findIndex(o=>(cur.k.pc+o)%12===pc),maj=(c.r+OFF[(it.n-1)%7])%12;
+      if(pc===maj)cur.msg=`${spell(c.rn,[OFF[(it.n-1)%7]],[(it.n-1)%7])[0]}: ${c.rn} 메이저 스케일의 ${it.n}이에요. `+(it.a.own?`${c.name} 코드의 ${it.n}은 달라요.`:`지금은 ${cur.k.n} 키라서 그 키에 있는 음으로 눌러요.`);
+      else if(i>=0&&j>=0)cur.msg=`${nname(pc,cur.k)}: ${c.rn} 에서 세면 ${['1','9(2)','3','4','5','6','7'][(j-i+7)%7]}번이에요. ${it.n}번을 찾아요.`;
+      else cur.msg=`${nname(pc,cur.k)}: ${cur.k.n} 키에 없는 음이에요.`;
+    }
+  }else{
+    const s=it.steps[cur.at];
+    if(cur.at===0){
+      const top=Math.max(...it.steps.map(x=>x.s)),low=Math.min(...it.steps.map(x=>x.s));
+      if(pc!==s.pc)cur.msg=`첫 음은 ${s.n}번, ${s.nm} 이에요.`;
+      else if(!midiOn&&(m-s.s+top>HI||m-s.s+low<LO))cur.msg='건반이 모자라요. 다른 옥타브에서 시작해요.';
+      else{cur.base=m-s.s;cur.at=1}
+    }else if(m===cur.base+s.s)cur.at++;
+    else cur.msg=pc===s.pc?`음은 맞는데 옥타브가 달라요. ${s.n}번 자리로 눌러요.`:`${nname(pc,cur.k)} 말고 ${s.n}번을 눌러요.`;
+    done=cur.at>=it.steps.length;
+  }
+  if(!done){render();return}
+  const ms=performance.now()-last,store=cur.solo==='find'?st.f:st.a;
+  if(!it.shown){store[it.rec]=[...(store[it.rec]||[]),ms].slice(-20);sess.n++;sess.sum+=ms}
+  it.done=true;cur.i++;cur.at=0;cur.base=null;ans=null;last=performance.now();
+  $('kb').classList.add('good');setTimeout(()=>$('kb').classList.remove('good'),350);
+  save();
+  if(cur.i>=cur.items.length){cancelAnimationFrame(tick);$('tm').textContent=(ms/1000).toFixed(1)+'초';nextT=setTimeout(newPrompt,900)}
+  render();
+}
+function songVoicing(){
+  const S=song(),mk=c=>{
+    const q={n:c.n,r:reqOf(c),a:c.n.map(([s,n])=>s+([1,5,6,7].includes(n)?0:12)).sort((a,b)=>a-b)},it=vitem(c.rn,c.r,q,c.name);
+    it.rec=set.vs==='l'?S.t+' 이어 잡기':'펼친 '+c.name;return it};
+  if(set.vs==='l')return{v:true,k:S.k,i:0,prev:null,items:S.ch.map(mk)};
+  const all=S.ch.map(mk),o=all.filter(x=>!cur||x.rec!==cur.items[0].rec);
+  return{v:true,k:null,i:0,prev:null,items:[weighted(o.length?o:all,st.v)]};
+}
 let nextT=0;
 function newPrompt(){
   clearTimeout(nextT);
-  if(set.mode==='voi'){
-    newVoicing();
+  if(set.mode==='voi'||set.mode==='find'||set.mode==='arp'){
+    if(set.mode==='voi')newVoicing();else newSolo();
     ans=null;armed=false;last=performance.now();if(!midiOn)held.clear();
     save();render();
     cancelAnimationFrame(tick);const loop=()=>{$('tm').textContent=((performance.now()-last)/1000).toFixed(1)+'초';tick=requestAnimationFrame(loop)};loop();
@@ -315,7 +425,10 @@ function newPrompt(){
   }
   if(set.mode==='name'){
     const[r,q]=pickName(),iv=QUAL[q][0],pcs=iv.map(i=>(r+i)%12);
-    cur={k:null,root:r,i:0,items:[{name:chordName(r,q),sp:spell((q[0]==='m'?Rm:RM)[r],iv),pcs,req:pcs.length>3?[pcs[0],pcs[1],pcs[3]]:pcs,done:false}]};
+    if(inSong()){
+      const all=song().ch.map(c=>({c,rec:c.name})),o=all.filter(x=>!cur||x.rec!==cur.items[0].name),c=weighted(o.length?o:all,st.c).c;
+      cur={k:null,root:c.r,i:0,items:[{name:c.name,sp:spellC(c),pcs:c.n.map(x=>(c.r+x[0])%12),req:reqOf(c).map(x=>(c.r+x)%12),done:false}]};
+    }else cur={k:null,root:r,i:0,items:[{name:chordName(r,q),sp:spell((q[0]==='m'?Rm:RM)[r],iv),pcs,req:pcs.length>3?[pcs[0],pcs[1],pcs[3]]:pcs,done:false}]};
     ans=null;armed=false;last=performance.now();if(!midiOn)held.clear();
     save();render();
     cancelAnimationFrame(tick);const loop=()=>{$('tm').textContent=((performance.now()-last)/1000).toFixed(1)+'초';tick=requestAnimationFrame(loop)};loop();
@@ -350,7 +463,7 @@ function check(){
   if(cur.i>=cur.items.length){cancelAnimationFrame(tick);$('tm').textContent=(ms/1000).toFixed(1)+'초';render();nextT=setTimeout(newPrompt,700)}
   else render();
 }
-function noteOn(m){held.add(m);armed=true;paintKb();check()}
+function noteOn(m){held.add(m);armed=true;paintKb();if(cur&&cur.solo)soloHit(m);else check()}
 function noteOff(m){held.delete(m);if(cur&&cur.v&&!midiOn)check();paintKb()}
 
 /* MIDI */
@@ -373,19 +486,30 @@ $('mbtn').onclick=async()=>{
 /* 화면 건반 */
 $('kb').addEventListener('pointerdown',e=>{
   const r=e.target.closest('rect');if(!r||midiOn)return;e.preventDefault();
-  const m=+r.dataset.m;if(held.has(m))noteOff(m);else{ep(m);noteOn(m)}
+  const m=+r.dataset.m;if(cur&&cur.solo){ep(m);noteOn(m);setTimeout(()=>noteOff(m),300)}
+  else if(held.has(m))noteOff(m);else{ep(m);noteOn(m)}
 });
 $('clear').onclick=()=>{held.clear();paintKb()};
 
 /* 화면 */
 function render(){
   if(!cur){$('pk').textContent='시작을 눌러요';$('pd').textContent='·';$('pn').textContent='';$('seq').innerHTML='';$('show').disabled=true}
+  else if(cur.solo){
+    const n=cur.items.length,it=cur.items[Math.min(cur.i,n-1)],f=cur.solo==='find',end=cur.i>=n;
+    $('pk').textContent=(inSong()?song().t+' · ':'')+cur.k.n+' 메이저';
+    $('pd').textContent=f?`${it.c.name} 의 ${it.n}`:it.c.name;
+    if(f)$('pn').textContent=it.shown||end?it.a.nm:set.hint?'이 키의 음 '+cur.k.s.join(' '):'';
+    else $('pn').innerHTML=it.steps.map((s,i)=>{const x=s.n+(set.hint||it.shown?' '+s.nm:'');return end||i<cur.at?`<s>${x}</s>`:i===cur.at?`<b>${x}</b>`:x}).join(' · ');
+    $('seq').innerHTML=n>1?cur.items.map((x,i)=>`<span class="${x.done?'ok':i===cur.i?'now':''}">${x.c.name}</span>`).join(''):'';
+    $('tinfo').textContent=n>1?`${Math.min(cur.i+1,n)} / ${n} 코드`:'';
+    $('show').disabled=end;
+  }
   else if(cur.v){
     const n=cur.items.length,it=cur.items[Math.min(cur.i,n-1)],lead=set.vs==='l';
     $('pk').textContent=lead?'이어 잡기 · '+cur.k.n+' 키':set.vs==='s'?'펼쳐 잡기':'얹어 잡기';
     $('pd').textContent=it.name;
     $('pn').textContent=it.shown?it.sp.join(' '):lead||!set.hint?'':set.vs==='s'?'근음 맨 아래, 한 옥타브보다 넓게':'얹을 음 '+it.q.x;
-    $('seq').innerHTML=lead?cur.items.map((x,i)=>`<span class="${x.done?'ok':i===cur.i?'now':''}">${x.d} · ${x.name}</span>`).join(''):'';
+    $('seq').innerHTML=lead?cur.items.map((x,i)=>`<span class="${x.done?'ok':i===cur.i?'now':''}">${x.d?x.d+' · ':''}${x.name}</span>`).join(''):'';
     $('tinfo').textContent=lead?`${Math.min(cur.i+1,n)} / ${n} 코드`:'';
     $('show').disabled=cur.i>=n;
   }
@@ -413,7 +537,13 @@ function seg(id,opts,v0,fn){
 }
 const stop=()=>{clearTimeout(nextT);cur=null;ans=null;held.clear();cancelAnimationFrame(tick);drawKb()};
 function renderSet(){
-  seg('mode',[['name','코드 이름'],['one','키·도수'],['prog','진행'],['voi','보이싱']],set.mode,v=>{set.mode=v;stop()});
+  seg('mode',[['name','코드 이름'],['find','음 찾기'],['one','키·도수'],['prog','진행'],['arp','아르페지오'],['voi','보이싱']],set.mode,v=>{set.mode=v;stop()});
+  seg('scope',[['all','12키 전부'],['song','내 곡']],set.scope,v=>{set.scope=v;stop()});
+  seg('fl',FL,set.fl,v=>{set.fl=+v;if(set.mode==='find')stop()});
+  seg('ap',AP,set.ap,v=>{set.ap=v;if(set.mode==='arp')stop()});
+  const S=inSong(),M=set.mode,vis={scope:['name','find','arp','voi'].includes(M),song:S,find:M==='find',arp:M==='arp',vs:M==='voi',vt:M==='voi'&&set.vs==='a',lv:!S&&['one','prog','find','arp'].includes(M),nlv:!S&&(M==='name'||(M==='voi'&&set.vs==='s')),grp:!S&&(M==='name'||(M==='voi'&&set.vs!=='l')),sev:!S&&['one','prog','arp'].includes(M)};
+  vis.km=!S&&(['one','prog','find','arp'].includes(M)||(M==='voi'&&set.vs==='l'));vis.key=vis.km&&set.km==='fix';
+  for(const o of document.querySelectorAll('[data-o]'))o.hidden=!vis[o.dataset.o];
   seg('vs',VSTEP,set.vs,v=>{set.vs=v;if(set.mode==='voi')stop()});
   $('vsp').textContent=VSTEP.find(x=>x[0]===set.vs)[2];
   seg('vt',[['maj','메이저'],['min','마이너'],['dom','7']],set.vt,v=>{set.vt=v});
@@ -438,6 +568,9 @@ function renderStats(){
   const cr=Object.entries(st.c).filter(([,a])=>a.length).map(([n,a])=>[n,med(a),a.length]).sort((a,b)=>b[1]-a[1]).slice(0,10);
   const vr=Object.entries(st.v).filter(([,a])=>a.length).map(([n,a])=>[n,med(a),a.length]).sort((a,b)=>b[1]-a[1]).slice(0,10);
   let h='';
+  const slow=o=>Object.entries(o).filter(([,a])=>a.length).map(([n,a])=>[n,med(a),a.length]).sort((a,b)=>b[1]-a[1]).slice(0,10),fr=slow(st.f),ar=slow(st.a);
+  if(fr.length)h+='<h3>음 찾기 · 느린 10개</h3>'+bars(fr);
+  if(ar.length)h+='<h3>아르페지오 · 느린 10개</h3>'+bars(ar);
   if(vr.length)h+='<h3>보이싱 · 느린 10개</h3>'+bars(vr);
   if(cr.length)h+='<h3>코드 이름 · 느린 10개</h3>'+bars(cr);
   if(kr.length)h+='<h3>키마다 (가운뎃값, 5도권 순)</h3>'+bars(kr)+'<h3>도수마다</h3>'+bars(dr);
@@ -446,11 +579,34 @@ function renderStats(){
 $('key').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k.n} 메이저</option>`).join('');
 $('key').value=set.key;
 $('key').onchange=e=>{set.key=e.target.value;save();render()};
+$('songK').innerHTML=KEYS.map((k,i)=>`<option value="${i}">${k.n} 메이저</option>`).join('');
+const fillSong=()=>{
+  $('song').replaceChildren(...set.songs.map((s,i)=>new Option(`${s.t} (${s.c})`,i)));$('song').value=set.song;
+  const s=set.songs[set.song];$('songT').value=s.t;$('songK').value=s.k;$('songC').value=s.c;$('songDel').disabled=set.songs.length<2};
+const songMsg=(m,bad)=>{$('songMsg').textContent=m;$('songMsg').classList.toggle('bad',!!bad)};
+const readSong=()=>{
+  const c=$('songC').value,p=parseSong(c),bad=p.filter(x=>!x[1]).map(x=>x[0]);
+  if(!p.length){songMsg('코드를 하나 이상 적어요. 예: G Bm7 A',1);return null}
+  if(bad.length){songMsg('못 읽은 코드: '+bad.join(', '),1);return null}
+  songMsg(/\//.test(c)?'저장했어요. G/B 같은 코드는 / 뒤의 음을 빼고 내요.':'저장했어요.');
+  return{t:$('songT').value.trim()||'이름 없는 곡',k:+$('songK').value,c:p.map(x=>x[0]).join(' ')}};
+const songDone=()=>{fillSong();stop();save();render()};
+$('song').onchange=e=>{set.song=+e.target.value;songMsg('');songDone()};
+$('songSave').onclick=()=>{const s=readSong();if(s){set.songs[set.song]=s;songDone()}};
+$('songNew').onclick=()=>{const s=readSong();if(s){set.songs.push(s);set.song=set.songs.length-1;songDone()}};
+$('songDel').onclick=e=>{const b=e.currentTarget;if(set.songs.length<2)return;if(b.dataset.c){delete b.dataset.c;b.textContent='이 곡 지우기';set.songs.splice(set.song,1);set.song=0;songMsg('지웠어요.');songDone()}else{b.dataset.c=1;b.textContent='한 번 더 누르면 지워져요'}};
+$('apc').value=set.apc;
+$('apc').onchange=e=>{const ok=parseAp(e.target.value);$('apm').textContent=ok?'8은 한 옥타브 위 근음, 10은 한 옥타브 위 3음이에요.':'1부터 13까지 숫자를 두 개에서 열두 개 적어요.';if(!ok)return;set.apc=ok.join(' ');set.ap='c';e.target.value=set.apc;stop();save();render()};
+fillSong();
 $('next').onclick=newPrompt;
 $('show').onclick=()=>{
   if(!cur)return;const it=cur.items[cur.i];if(!it)return;
   if(!it.shown){it.shown=true;sess.skip++}
   if(cur.v){ans=vanswer(it);render();return}
+  if(cur.solo){
+    if(cur.solo==='find'){const b=48+it.c.r;ans=[b+it.a.s%12];while(ans[0]>HI)ans[0]-=12}
+    else{const b=cur.base??48+it.c.r;ans=it.steps.map(s=>b+s.s)}
+    render();return}
   const b=48+((it.pcs[0]-48)%12+12)%12;ans=[b];for(const p of it.pcs.slice(1)){let m=ans[ans.length-1]+1;while(m%12!==p)m++;ans.push(m)}
   render();
 };
