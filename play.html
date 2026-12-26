@@ -150,6 +150,46 @@
     border-color: #4a3d37;
     white-space: normal;
   }
+  .strip > .btn {
+    flex: none;
+    min-height: 32px;
+    padding: 2px 12px;
+    font-size: 13px;
+    background: #2c2420;
+    border-color: #4a3d37;
+  }
+  .res-top b {
+    font: 700 44px/1.1 var(--num);
+    margin-right: 10px;
+  }
+  .res-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .res-list li {
+    display: grid;
+    grid-template-columns: 76px 56px minmax(0, 1fr);
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 14px;
+  }
+  .res-list b {
+    font-family: var(--num);
+    font-variant-numeric: tabular-nums;
+  }
+  .res-list b.g3 {
+    color: var(--play);
+  }
+  .res-list b.g2 {
+    color: var(--amber);
+  }
+  .res-list b.g1 {
+    color: var(--accent);
+  }
   .stage {
     flex: 1;
     min-height: 0;
@@ -1191,6 +1231,7 @@
   <span class="at needs"><b id="nowBar">1</b><small id="nowUnit">마디</small><span id="mapNow"></span></span>
   <span class="beats needs" id="beats" aria-hidden="true"></span>
   <span class="result needs" id="result" role="status"></span>
+  <button class="btn needs scored" type="button" id="openRes" aria-haspopup="dialog">채점 보기</button>
 </header>
 <main class="stage" id="stage">
   <section class="setup" id="setup" hidden><h2>곡 받기</h2><p id="setupText"></p><button class="btn" type="button" id="setupGo">곡 받기</button></section>
@@ -1306,6 +1347,15 @@
     </div>
   </section>
 </div>
+<div class="drawer" id="dRes" role="dialog" aria-modal="true" aria-labelledby="dResT" hidden>
+  <div class="sheet-top"><h2 id="dResT">채점</h2><button class="btn" type="button" data-close>닫기</button></div>
+  <div class="res-top" id="resTop"></div>
+  <section class="group" id="resBarsBox"><div class="label"><span>마디마다</span></div><ul class="res-list" id="resBars"></ul></section>
+  <section class="group"><div class="label"><span>최근에 친 바퀴</span></div><ul class="res-list" id="resHist"></ul></section>
+  <section class="group"><div class="label"><span>악보의 색</span></div><div class="key"><span><i style="background:#1f8a55"></i>맞음</span><span><i style="background:#d18a00"></i>음은 맞고 박자가 어긋남</span><span><i style="background:#e0201a"></i>놓침</span><span>흐린 줄은 채점하지 않아요</span></div>
+  <p class="hint">점수는 맞은 음 1점, 박자가 어긋난 음 반 점으로 세고, 악보에 없는 음을 치면 깎여요. 박자는 0.085초 넘게 어긋나면 주황, 0.25초를 넘으면 놓친 것으로 봐요.</p>
+  <p class="hint" id="resHow"></p></section>
+</div>
 <div class="drawer" id="dSet" role="dialog" aria-modal="true" aria-labelledby="dSetT" hidden>
   <div class="sheet-top"><h2 id="dSetT">설정</h2><button class="btn" type="button" data-close>닫기</button></div>
   <div class="head">
@@ -1346,11 +1396,17 @@
       <button class="chip" type="button" data-v="L">왼손만</button>
       <button class="chip" type="button" data-v="R">오른손만</button>
     </div>
-    <div class="label"><span>피아노 크기</span></div>
+    <div class="label"><span>곡 소리</span></div>
+    <div class="row" id="gdSong">
+      <button class="chip" type="button" data-v="0">원래</button>
+      <button class="chip" type="button" data-v="12">작게</button>
+      <button class="chip" type="button" data-v="21">아주 작게</button>
+    </div>
+    <div class="label"><span>피아노 소리</span></div>
     <div class="row" id="gdVol">
-      <button class="chip" type="button" data-v="0.5">작게</button>
-      <button class="chip" type="button" data-v="1">보통</button>
-      <button class="chip" type="button" data-v="2">크게</button>
+      <button class="chip" type="button" data-v="2">보통</button>
+      <button class="chip" type="button" data-v="4">크게</button>
+      <button class="chip" type="button" data-v="8">아주 크게</button>
     </div>
     <div class="label"><span>피아노가 반주와 어긋나면</span><span class="val" id="gdOff"></span></div>
     <div class="row" id="gdOffs">
@@ -1393,7 +1449,7 @@
       <button class="btn" type="button" data-l="auto">다시 재기</button>
     </div>
     <p class="hint">블루투스로 들으면 소리가 늦게 와서 잘 쳐도 늦은 것으로 보여요. 처음 칠 때 한 번 자동으로 재요. 스피커나 이어폰을 바꾸면 다시 재기를 눌러요.</p>
-  <div class="key"><span><i style="background:#1f8a55"></i>맞음</span><span><i style="background:#d18a00"></i>음은 맞고 박자가 어긋남</span><span><i style="background:#e0201a"></i>놓침</span><span>흐린 줄은 채점하지 않아요</span></div>
+  
   </section>
   <details id="tuneBox">
     <summary>박자 맞추기</summary>
@@ -1897,6 +1953,7 @@
     let startGap = 0.05;
     let asked = 0;
     function pos() {
+      if (swap && pendingSeek != null) return pendingSeek;
       const raw = au.currentTime;
       const now = performance.now();
       if (raw !== sync.raw) {
@@ -1912,6 +1969,7 @@
     }
     function seek(t) {
       t = Math.max(0, Math.min(t, Math.max(0, dur() - 0.05)));
+      if (swap) return void (pendingSeek = t);
       try {
         au.currentTime = t;
       } catch (e) {}
@@ -2036,11 +2094,12 @@
       openPass(t);
       renderTransport();
     }
-    function start() {
+    function start(keep) {
       if (!cur) return;
+      if (swap) return void swap.then(() => setTimeout(() => phase === "idle" && start(keep), 0));
       ensureCtx();
       if (gd.on) loadPiano();
-      closeAll();
+      if (!keep) closeAll();
       keepAwake();
       let t = au.currentTime;
       if (loop && (t < loop.a - 0.05 || t >= loop.b - 0.05)) t = loop.a;
@@ -2111,6 +2170,7 @@
         staticDirty = true;
       }
       applyRate();
+      if (swap) return; // 자리는 songLevel 이 되돌린다
       if (pendingSeek != null) {
         seek(pendingSeek);
         pendingSeek = null;
@@ -2634,7 +2694,10 @@
       }
       au.load();
       LS.set("lp.last", s.id);
+      level = 0;
+      swap = null;
       renderAll();
+      songLevel();
     }
     function decode(buf) {
       const AC = window.AudioContext || window.webkitAudioContext;
@@ -2762,7 +2825,8 @@
 
     // ---------- 채점 ----------
     // 한 바퀴(또는 한 번 재생)가 한 판(pass)이다. 친 음은 지연을 빼지 않은 노래 시각으로 적어 두고, 판이 끝나면 한꺼번에 채점한다.
-    const HIT = 0.15; // 이 안(실제 초)에 같은 음을 치면 맞은 음
+    const HIT = 0.25; // 이 안(실제 초)에 같은 음을 치면 그 음을 친 것으로 본다. 좁히면 늦게 친 맞는 음이 「놓침」과 「악보에 없는 음」으로 두 번 깎인다
+    const NEAR = 0.15; // 소리 지연을 어림할 때 쓰는 폭
     const TIM = 0.085; // 이보다 어긋나면 「박자」
     const LV = [0.6, 0.8, 1];
     const G = { cur: null, prev: null, mark: new Map() };
@@ -2777,13 +2841,13 @@
     const median = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 
     // keys: [{t, m}] 노래 시각(지연 안 뺌). exp: [{t, m, g}] g 는 채점할 음인지. 가까운 짝부터 맺는다.
-    function match(keys, exp, r, lag) {
+    function match(keys, exp, r, lag, w = HIT) {
       const pairs = [];
       keys.forEach((k, i) =>
         exp.forEach((e, j) => {
-          if (e.m !== k.m) return;
+          if (e.p !== k.m) return;
           const d = (k.t - e.t) / r - lag;
-          if (Math.abs(d) <= HIT) pairs.push([Math.abs(d), i, j, d]);
+          if (Math.abs(d) <= w) pairs.push([Math.abs(d), i, j, d]);
         }),
       );
       pairs.sort((a, b) => a[0] - b[0]);
@@ -2796,20 +2860,59 @@
         }
       return { K, E };
     }
-    // 소리 지연 어림: 같은 음끼리의 시간차가 가장 많이 모이는 곳. 절반 넘게 모이지 않으면 재지 못한 것으로 본다.
-    function estLag(keys, exp, r) {
-      const ds = [];
-      for (const k of keys) for (const e of exp) if (e.m === k.m) {
-        const d = (k.t - e.t) / r;
-        if (d > -0.15 && d < 0.5) ds.push(d);
-      }
+    // 소리 지연과, 손마다 악보에서 몇 옥타브 옮겨 치는지를 함께 어림한다. 지연을 조금씩 옮겨 보며 음이 가장 많이 짝지어지는 곳을 고른다.
+    // 한 옥타브 아래로 치는 것은 틀린 음이 아니다. 절반 넘게 짝이 안 지어지면 모르는 것으로 둔다.
+    function fit(keys, exp, r) {
+      const ks = keys.slice(-60);
+      if (ks.length < 8) return null;
+      const lo = ks[0].t - 1.5;
+      const hi = ks[ks.length - 1].t + 1;
+      const hands = {};
+      for (const e of exp) if (e.g && e.t > lo && e.t < hi) (hands[e.h] = hands[e.h] || []).push(e);
       let best = null;
-      for (const c of ds) {
-        const near = ds.filter((d) => Math.abs(d - c) <= 0.05);
-        if (!best || near.length > best.length) best = near;
+      for (let lag = -0.1; lag <= 0.5; lag += 0.01) {
+        const got = { v: 0, oct: {}, ds: [] };
+        for (const h in hands) {
+          let top = null;
+          for (const o of [0, -12, 12, -24, 24]) {
+            const ds = match(ks, hands[h].map((e) => ({ t: e.t, p: e.m + o })), r, lag, NEAR).E.filter((d) => d != null);
+            const v = ds.reduce((a, d) => a + 1 - 0.7 * (d / NEAR) ** 2, 0) * (o ? 0.95 : 1);
+            if (!top || v > top.v) top = { v, o, ds };
+          }
+          got.v += top.v;
+          got.oct[h] = top.ds.length >= 4 ? top.o : null;
+          got.ds.push(...top.ds);
+        }
+        if (!best || got.v > best.v) best = { ...got, lag };
       }
-      if (!best || best.length < 12 || best.length < keys.length * 0.5) return null;
-      return Math.round(median(best) * 1000);
+      if (!best || best.ds.length < 8 || best.ds.length < ks.length * 0.5) return null;
+      return { lag: Math.round((best.lag + median(best.ds)) * 1000), oct: best.oct, n: best.ds.length };
+    }
+    const octOf = (h) => (st.oct || {})[h] || 0;
+    // 지연을 아직 모르거나, 친 음이 거의 다 짝이 없을 때만 다시 어림한다
+    function tune(P) {
+      const have = match(P.keys, P.exp, P.r, lagS()).K.filter((k) => k != null).length;
+      if (st.lag != null && have >= P.keys.length * 0.35) return false;
+      const f = fit(P.keys, P.exp, P.r);
+      if (!f || (st.lag != null && f.n < have * 1.5)) return false;
+      st.oct = st.oct || {};
+      for (const h in f.oct) if (f.oct[h] != null) st.oct[h] = f.oct[h];
+      for (const Q of [G.cur, G.prev, P]) if (Q) for (const e of Q.exp) e.p = e.m + octOf(e.h);
+      st.lags = null;
+      st.lock = false;
+      setLag(f.lag);
+      return true;
+    }
+    // 한 바퀴만 보면 손이 늦은 것과 소리가 늦은 것을 못 가른다. 처음 다섯 바퀴는 바퀴마다 다시 어림해 가운데 값으로 잡고, 그 뒤로 굳힌다
+    function settle(P) {
+      if (st.lock) return;
+      const f = fit(P.keys, P.exp, P.r);
+      if (!f) return;
+      st.lags = [...(st.lags || []), f.lag];
+      st.lag = median(st.lags.length % 2 ? st.lags : [...st.lags, Math.min(...st.lags)]);
+      if (st.lags.length >= 5) st.lock = true;
+      saveSt();
+      renderLag();
     }
 
     function openPass(t) {
@@ -2818,7 +2921,7 @@
       const exp = [];
       for (const n of cur.notes) {
         const nt = tOf(n[0]);
-        if (nt >= t - 0.02 && nt < to - 0.02) exp.push({ t: nt, m: n[1], g: st.hand.includes(n[2]), id: n[3], b: barIdxP(n[0]) });
+        if (nt >= t - 0.02 && nt < to - 0.02) exp.push({ t: nt, m: n[1], h: n[2], p: n[1] + octOf(n[2]), g: st.hand.includes(n[2]), id: n[3], b: barIdxP(n[0]) });
       }
       G.cur = { from: t, to, r: rate, exp, keys: [], ped: [], at: Date.now(), gd: gd.on, full: !!loop && Math.abs(t - loop.a) < 0.05, hand: st.hand, cq: cq ? cq.i : null };
       for (const [id, c] of G.mark) if (c === "hit") paintNote(id, "");
@@ -2852,7 +2955,7 @@
         if (!P) continue;
         const t = timeIn(P);
         for (const e of P.exp) {
-          if (e.m !== m || e.k) continue;
+          if (e.p !== m || e.k) continue;
           const d = (t - e.t) / P.r - L;
           if (Math.abs(d) <= HIT && (!best || Math.abs(d) < Math.abs(best.d))) best = { P, e, d, t };
         }
@@ -2869,22 +2972,22 @@
       if (!P) return;
       P.keys.push({ t: timeIn(P), m, v, at: performance.now() });
       // 지연을 아직 모르면 열댓 음쯤 쳤을 때 재고, 이미 친 것을 다시 칠한다
-      if (st.lag != null || P.keys.length < 14 || P.keys.length % 3) return;
-      const l = estLag(P.keys, P.exp, P.r);
-      if (l == null) return;
-      setLag(l);
+      if (P.keys.length < 12 || P.keys.length % 3 || !tune(P)) return;
       match(P.keys, P.exp, P.r, lagS()).E.forEach((d, j) => {
         const e = P.exp[j];
         if (d == null) return;
         e.k = 1;
+        e.x = 0;
         if (e.g) paintNote(e.id, Math.abs(d) > TIM ? "tim" : "hit");
       });
     }
+    const octSay = (h, o) => (h === "R" ? "오른손은 " : "왼손은 ") + (Math.abs(o) === 12 ? "한" : "두") + " 옥타브 " + (o < 0 ? "아래로" : "위로");
     function setLag(l) {
       st.lag = l;
       saveSt();
       renderLag();
-      toast("소리 지연 " + l + "ms 를 재서 뺐어요.", 3000);
+      const o = Object.entries(st.oct || {}).filter((x) => x[1]).map((x) => octSay(...x));
+      toast("소리 지연 " + l + "ms 를 재서 뺐어요." + (o.length ? " " + o.join(", ") + " 치는 것으로 보고 채점해요." : ""), 5000);
     }
     function release(m) {
       for (const P of [G.cur, G.prev]) {
@@ -2918,7 +3021,7 @@
         hi = Math.max(...bs);
       }
       const bars = {};
-      const at = (b) => (bars[b] = bars[b] || { n: 0, ok: 0, tim: 0, miss: 0, extra: 0, late: 0, early: 0 });
+      const at = (b) => (bars[b] = bars[b] || { n: 0, ok: 0, tim: 0, miss: 0, extra: 0, late: 0, early: 0, lost: [] });
       const cut = P.done ? P.end : P.end - (HIT + lag) * P.r;
       const devs = [];
       P.exp.forEach((e, j) => {
@@ -2927,7 +3030,10 @@
         if (early && E[j] == null && e.t > P.end - (HIT + lag) * P.r) return;
         const b = at(e.b);
         b.n++;
-        if (E[j] == null) b.miss++;
+        if (E[j] == null) {
+          b.miss++;
+          b.lost.push(e.m);
+        }
         else {
           devs.push(E[j]);
           if (Math.abs(E[j]) > TIM) {
@@ -2941,9 +3047,9 @@
         if (K[i] != null) return;
         at(barOf(k)).extra++;
         const t = k.t - lag * P.r;
-        const near = P.exp.filter((e, j) => e.g && E[j] == null && Math.abs(e.t - t) / P.r < 0.25).sort((a, b) => Math.abs(a.m - k.m) - Math.abs(b.m - k.m))[0];
+        const near = P.exp.filter((e, j) => e.g && E[j] == null && Math.abs(e.t - t) / P.r < 0.25).sort((a, b) => Math.abs(a.p - k.m) - Math.abs(b.p - k.m))[0];
         if (near) {
-          const key = near.m + ">" + k.m;
+          const key = near.p + ">" + k.m;
           wrong[key] = (wrong[key] || 0) + 1;
         }
       });
@@ -2964,10 +3070,15 @@
         if (span > 4 && (midiOn || P.gd)) window.earLog.add({ ...base, m: "listen" });
         return;
       }
-      if (st.lag == null) {
-        const l = estLag(P.keys, P.exp, P.r);
-        if (l != null) setLag(l);
-      }
+      const was = st.lag;
+      tune(P);
+      settle(P);
+      if (st.lag !== was)
+        match(P.keys, P.exp, P.r, lagS()).E.forEach((d, j) => {
+          const e = P.exp[j];
+          if (d != null && e.g) paintNote(e.id, Math.abs(d) > TIM ? "tim" : "hit");
+          if (d != null) e.k = 1;
+        });
       const R = judge(P);
       // 반복 구간에서 몇 음만 건드린 바퀴는 듣는 중으로 보고 기록만 남긴다
       const graded = R.sum.n > 0 && (!P.full || P.keys.length >= R.sum.n * 0.25) && st.lag != null;
@@ -2978,22 +3089,75 @@
           const no = barNo(+b);
           s.bar[no] = [...(s.bar[no] || []), [P.at, Math.round(P.r * 100), x.n, Math.round(scoreOf(x) * 100), x.miss, x.tim, x.extra]].slice(-8);
         }
+        s.hist = [...(s.hist || []), [P.at, base.from, base.to, base.bpm, Math.round(R.score * 100), P.hand, P.gd ? 1 : 0]].slice(-40);
         saveSt();
         for (const [j, e] of P.exp.entries()) if (e.g && !e.k && P.done && !e.x) paintNote(e.id, "miss", j);
+        lastR = { ...R, from: base.from, to: base.to, bpm: base.bpm, song: cur.id };
         showResult(R);
         sys.forEach((b, r) => drawStars(r));
         mapKey = "";
         renderGame();
-      } else if (st.lag == null) $("result").innerHTML = '<span class="hint">소리 지연을 아직 못 쟀어요. 같은 구간을 두세 마디 넘게 이어서 쳐 봐요.</span>';
+      } else if (st.lag == null) $("result").innerHTML = '<span class="hint">악보와 맞는 음을 못 찾아 채점하지 못했어요</span>';
+      renderResult();
       const p3 = (t) => Math.round(pOf(t) * 1000) / 1000;
       window.earLog.add({
-        ...base, m: "pass", g: graded ? 1 : 0, cq: P.cq, rv: P.rv || 0, done: P.done ? 1 : 0, lag: st.lag, sc: Math.round(R.score * 100), sum: R.sum, wrong: R.wrong,
+        ...base, m: "pass", g: graded ? 1 : 0, cq: P.cq, rv: P.rv || 0, done: P.done ? 1 : 0, lag: st.lag, oct: st.oct || {}, sc: Math.round(R.score * 100), sum: R.sum, wrong: R.wrong,
         bars: Object.fromEntries(Object.entries(R.bars).map(([b, x]) => [barNo(+b), [x.n, x.ok, x.early, x.late, x.miss, x.extra]])),
         k: P.keys.map((k) => [p3(k.t), k.m, k.v, k.h == null ? -1 : k.h]), ped: P.ped.map((x) => [p3(x[0]), x[1]]),
       });
       if (phase === "idle") window.earLog.flush();
     }
+    let lastR = null;
+    const NAMES = ["도", "도♯", "레", "미♭", "미", "파", "파♯", "솔", "라♭", "라", "시♭", "시"];
+    const cls3 = (v) => (v >= 90 ? "g3" : v >= 70 ? "g2" : "g1");
+    function renderResult() {
+      if (!cur || !cur.notes) return;
+      const line = (a, v, c) => {
+        const li = document.createElement("li");
+        const x = document.createElement("span");
+        x.textContent = a;
+        const y = document.createElement("b");
+        y.textContent = v + "점";
+        y.className = cls3(v);
+        const z = document.createElement("span");
+        z.textContent = c;
+        li.append(x, y, z);
+        return li;
+      };
+      const R = lastR && lastR.song === cur.id ? lastR : null;
+      const h = (rec().hist || []).slice(-12).reverse();
+      const top = $("resTop");
+      top.textContent = "";
+      if (R) {
+        const b = document.createElement("b");
+        b.textContent = Math.round(R.score * 100) + "점";
+        const t = document.createElement("span");
+        t.textContent = "방금 친 " + R.from + "–" + R.to + "마디, ♩=" + R.bpm + ". " + R.sum.n + "음 중 " + R.sum.ok + "음이 맞았어요.";
+        top.append(b, t);
+      } else top.textContent = h.length ? "한 바퀴를 치면 마디마다의 결과가 여기에 나와요." : "아직 채점한 연주가 없어요. 피아노를 연결하고 재생에 맞춰 치면 한 바퀴가 끝날 때마다 점수가 나와요.";
+      $("resBarsBox").hidden = !R;
+      $("resBars").textContent = "";
+      if (R)
+        for (const k of Object.keys(R.bars).sort((a, b) => a - b)) {
+          const x = R.bars[k];
+          const w = [];
+          if (x.lost.length) w.push("놓침 " + x.lost.map((m) => NAMES[m % 12]).join(" "));
+          if (x.late) w.push("늦음 " + x.late);
+          if (x.early) w.push("빠름 " + x.early);
+          if (x.extra) w.push("악보에 없는 음 " + x.extra);
+          $("resBars").append(line(barNo(+k) + "마디", Math.round(scoreOf(x) * 100), w.join(" · ") || "다 맞음"));
+        }
+      $("resHist").textContent = "";
+      for (const [at, a, b, bpm, sc, hand, g] of h) {
+        const d = new Date(at);
+        const hm = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+        $("resHist").append(line(ymd(at) === ymd(Date.now()) ? hm : d.getMonth() + 1 + "/" + d.getDate() + " " + hm, sc, a + "–" + b + "마디 ♩=" + bpm + (hand === "L" ? " 왼손" : hand === "R" ? " 오른손" : "") + (g ? " (시범과 함께)" : "")));
+      }
+      const o = Object.entries(st.oct || {}).filter((x) => x[1]).map((x) => octSay(...x));
+      $("resHow").textContent = (st.lag == null ? "소리 지연은 다음에 칠 때 재요." : "소리 지연 " + st.lag + "ms 를 빼고 채점해요.") + (o.length ? " " + o.join(", ") + " 치는 것으로 보고 채점해요." : "");
+    }
     function showResult(R) {
+      renderResult();
       const s = R.sum;
       const box = $("result");
       box.textContent = "";
@@ -3305,7 +3469,7 @@
 
     // ---------- 서랍과 마디 누르기 ----------
     function closeAll() {
-      for (const id of ["dPrac", "dSet", "scrim", "pop"]) $(id).hidden = true;
+      for (const id of ["dPrac", "dSet", "dRes", "scrim", "pop"]) $(id).hidden = true;
     }
     function openDrawer(id) {
       closeAll();
@@ -3316,6 +3480,10 @@
       $(id).querySelector("[data-close]").focus({ preventScroll: true });
     }
     $("openPrac").addEventListener("click", () => openDrawer("dPrac"));
+    $("openRes").addEventListener("click", () => {
+      renderResult();
+      openDrawer("dRes");
+    });
     $("openSet").addEventListener("click", () => openDrawer("dSet"));
     $("bpmNow").addEventListener("click", () => openDrawer("dSet"));
     $("scrim").addEventListener("click", closeAll);
@@ -3380,7 +3548,7 @@
 
     // ---------- 시범 연주 ----------
     // 악보의 음을 지금 빠르기에 맞춰 피아노 소리로 얹는다. 반주(<audio>)의 시각을 보고 조금 앞서 예약한다.
-    const gd = Object.assign({ on: false, solo: 0, hand: "RL", vol: 1, off: 0 }, LS.get("play.gd", {}));
+    const gd = Object.assign({ on: false, solo: 0, hand: "RL", pv: 4, song: 12, off: 0 }, LS.get("play.gd", {}));
     const gdLog = [];
     let gi = null; // 다음에 울릴 음
     let gBus = null;
@@ -3417,18 +3585,105 @@
       gBus.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
       gBus = null;
     }
+    // 곡 소리 줄이기. 아이폰·아이패드는 웹에서 재생 크기를 못 바꾸므로, mp3 안의 크기 값(global gain, 한 칸 1.5dB)을 낮춘 사본을 튼다.
+    // 길이와 박은 그대로다
+    function quieter(buf, db) {
+      const b = new Uint8Array(buf.slice(0));
+      const cutBy = Math.round(db / 1.5);
+      const KB = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
+      const HZ = [44100, 48000, 32000];
+      let i = 0;
+      if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) i = 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]);
+      let n = 0;
+      while (i + 40 < b.length) {
+        const kb = KB[b[i + 2] >> 4];
+        const hz = HZ[(b[i + 2] >> 2) & 3];
+        if (b[i] !== 0xff || (b[i + 1] & 0xfe) !== 0xfa || !kb || !hz) {
+          i++;
+          continue;
+        }
+        const crc = !(b[i + 1] & 1);
+        if (crc) return null; // 검사값까지 다시 써야 하는 파일은 만들지 않았다
+        const ch = b[i + 3] >> 6 === 3 ? 1 : 2;
+        for (let k = 0; k < 2 * ch; k++) {
+          const at = 9 + (ch === 1 ? 5 : 3) + 4 * ch + k * 59 + 21;
+          const y = i + 4 + (at >> 3);
+          const sh = 8 - (at & 7);
+          const w = (b[y] << 8) | b[y + 1];
+          const g = (w >> sh) & 255;
+          const v = (w & ~(255 << sh)) | (Math.max(0, g - cutBy) << sh);
+          b[y] = v >> 8;
+          b[y + 1] = v & 255;
+        }
+        n++;
+        i += Math.floor((144000 * kb) / hz) + ((b[i + 2] >> 1) & 1);
+      }
+      return n > 100 ? new Blob([b], { type: "audio/mpeg" }) : null;
+    }
+    let level = 0; // 지금 걸린 음원이 몇 dB 줄인 것인지
+    let swap = null;
+    function songLevel() {
+      const want = gd.on && !gd.solo && cur && cur.notes && cur.mem ? gd.song : 0;
+      if (!cur || want === level) return swap || Promise.resolve();
+      const s = cur;
+      const t = pos();
+      const go = phase !== "idle";
+      stop();
+      pendingSeek = t;
+      level = want;
+      swap = (async () => {
+        s.quiet = s.quiet || {};
+        if (want && !s.quiet[want]) s.quiet[want] = quieter(await s.mem.arrayBuffer(), want);
+        if (cur !== s || level !== want) return;
+        if (objUrl) URL.revokeObjectURL(objUrl);
+        objUrl = URL.createObjectURL((want && s.quiet[want]) || s.mem);
+        await new Promise((res) => {
+          au.addEventListener("loadedmetadata", res, { once: true });
+          au.addEventListener("error", res, { once: true });
+          au.src = objUrl;
+          au.load();
+        });
+      })();
+      const mine = swap;
+      return mine.then(() => {
+        if (swap !== mine) return swap;
+        swap = null;
+        if (pendingSeek != null) {
+          const q = pendingSeek;
+          pendingSeek = null;
+          seek(q);
+        }
+        if (go) start(true);
+      });
+    }
     function applyMute() {
       au.muted = !!(gd.on && gd.solo && cur && cur.notes);
     }
+    // 곡은 평균 -7dB 로 아주 크게 녹음돼 있다. 피아노를 키우면 화음이 찌그러지므로 누르고 둥글게 깎는다
+    function pianoBus(c, k) {
+      const g = c.createGain();
+      g.gain.value = 0.45 * k;
+      const lim = c.createDynamicsCompressor();
+      lim.threshold.value = -12;
+      lim.ratio.value = 12;
+      lim.attack.value = 0.002;
+      const soft = c.createWaveShaper();
+      soft.curve = Float32Array.from({ length: 2049 }, (_, i) => {
+        const x = (i / 1024 - 1) * 2;
+        const a = Math.abs(x);
+        return Math.sign(x) * (a < 0.6 ? a : 0.6 + 0.36 * Math.tanh((a - 0.6) / 0.36));
+      });
+      const half = c.createGain();
+      half.gain.value = 0.5; // 곡선은 -2~2 를 받는다
+      g.connect(lim);
+      lim.connect(half);
+      half.connect(soft);
+      soft.connect(c.destination);
+      return g;
+    }
     function strike(m, at, len, v) {
       if (!gBus) {
-        gBus = ctx.createGain();
-        gBus.gain.value = 0.4 * gd.vol;
-        const lim = ctx.createDynamicsCompressor();
-        lim.threshold.value = -8;
-        lim.ratio.value = 12;
-        gBus.connect(lim);
-        lim.connect(ctx.destination);
+        gBus = pianoBus(ctx, gd.pv);
       }
       const s = piano.reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a));
       const src = ctx.createBufferSource();
@@ -3485,11 +3740,12 @@
       }
       applyMute();
       renderGuide();
+      songLevel();
     }
     function renderGuide() {
       LS.set("play.gd", gd);
       $("gdBtn").setAttribute("aria-pressed", String(gd.on));
-      for (const [id, k] of [["gdSolo", "solo"], ["gdHand", "hand"], ["gdVol", "vol"]])
+      for (const [id, k] of [["gdSolo", "solo"], ["gdHand", "hand"], ["gdVol", "pv"], ["gdSong", "song"]])
         for (const c of $(id).children) c.setAttribute("aria-pressed", String(c.dataset.v === String(gd[k])));
       $("gdOff").textContent = gd.off ? Math.abs(gd.off) + "ms " + (gd.off < 0 ? "빨리" : "늦게") : "그대로";
     }
@@ -3500,7 +3756,7 @@
       setGuide(on);
       if (on && phase === "idle") start();
     });
-    for (const [id, k] of [["gdSolo", "solo"], ["gdHand", "hand"], ["gdVol", "vol"], ["gdOffs", "off"]])
+    for (const [id, k] of [["gdSolo", "solo"], ["gdHand", "hand"], ["gdVol", "pv"], ["gdSong", "song"], ["gdOffs", "off"]])
       $(id).addEventListener("click", (e) => {
         const c = e.target.closest("[data-v]");
         if (!c) return;
@@ -3509,6 +3765,7 @@
         cutGuide();
         applyMute();
         renderGuide();
+        songLevel();
       });
 
     // ---------- 손번호 ----------
@@ -3590,7 +3847,7 @@
         follow(r, true);
       }
       const n = cur.notes[i];
-      $("padSay").textContent = n ? barNo(barIdxP(n[0])) + "마디 " + HAND[n[2]] + " " + ["도", "도♯", "레", "미♭", "미", "파", "파♯", "솔", "라♭", "라", "시♭", "시"][n[1] % 12] + ". 번호를 누르면 다음 음으로 넘어가요." : "번호를 적을 음표를 누르세요.";
+      $("padSay").textContent = n ? barNo(barIdxP(n[0])) + "마디 " + HAND[n[2]] + " " + NAMES[n[1] % 12] + ". 번호를 누르면 다음 음으로 넘어가요." : "번호를 적을 음표를 누르세요.";
     }
     function fgTap(r, x, y) {
       let best = -1;
@@ -3883,6 +4140,9 @@
     $("lagBtns").addEventListener("click", (e) => {
       const c = e.target.closest("[data-l]");
       if (!c) return;
+      if (c.dataset.l === "auto") st.oct = {};
+      st.lags = null;
+      st.lock = c.dataset.l !== "auto";
       st.lag = c.dataset.l === "auto" ? null : (st.lag || 0) + +c.dataset.l;
       saveSt();
       renderLag();
@@ -4233,7 +4493,7 @@
     addEventListener("earlog", retry);
     window.addEventListener("pagehide", flushSave);
     // 점검용: 지금 상태를 읽는다
-    window.lpState = () => ({ gd, gdLog, fg, startGap, G, st, lag: st.lag, pos: pos(), cq, phase, t: au.currentTime, rate: au.playbackRate, loop, reps, song: cur && cur.name, bpm: cur && cur.bpm, err: au.error ? au.error.code : 0, ready: au.readyState, mem: !!(cur && (cur.mem || cur.blob)) });
+    window.lpState = () => ({ pianoBus, fit, match, tune, level, swap: !!swap, gd, gdLog, fg, startGap, G, st, lag: st.lag, pos: pos(), cq, phase, t: au.currentTime, rate: au.playbackRate, loop, reps, song: cur && cur.name, bpm: cur && cur.bpm, err: au.error ? au.error.code : 0, ready: au.readyState, mem: !!(cur && (cur.mem || cur.blob)) });
   })();
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
