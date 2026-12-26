@@ -48,10 +48,18 @@ window.earLog = (() => {
   async function connect(token) {
     put(TK, token);
     const o = load(), read = (k) => { try { return JSON.parse(get(k) || "null") } catch (e) { return null } };
-    o.err = ""; pack(o, { snap: { drill: read("drill.st"), quiz: read("degq.st"), course: read("course.st"), ear: read("ear.st") } }); store(o);
+    o.err = ""; pack(o, { snap: { drill: read("drill.st"), quiz: read("degq.st"), course: read("course.st"), ear: read("ear.st"), play: read("play.st") } }); store(o);
     await flush();
     if (/열쇠/.test(load().err)) { const x = load(); x.out = x.out.filter((b) => !b.body.snap); store(x); put(TK, null) }
+    else dispatchEvent(new Event("earlog"));
     draw();
+  }
+
+  /* 비공개 저장소의 파일을 받는다(반주 연습의 음원과 악보). 안 되면 상태 번호를 던진다 */
+  async function file(path) {
+    const res = await fetch(API.slice(0, -4) + path, { cache: "no-store", headers: { Authorization: "Bearer " + get(TK), Accept: "application/vnd.github.raw+json" } });
+    if (!res.ok) throw res.status;
+    return res;
   }
 
   let box;
@@ -75,5 +83,5 @@ window.earLog = (() => {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(true) });
   addEventListener("online", () => flush());
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", mount); else mount();
-  return { add, flush };
+  return { add, flush, file, on: () => !!get(TK) };
 })();
