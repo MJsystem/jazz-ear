@@ -2079,7 +2079,10 @@
     // ---------- 받는 곡 ----------
     // 곡 묶음(음원·악보·박 격자)은 공개 저장소에 두지 않는다. 비공개 저장소에서 기록 열쇠로 받아 이 기기에 넣어 둔다.
     // v 를 올리면 기기가 새로 받는다. 만드는 곳: MJsystem/jazz-ear-log 의 songs/
-    const CATALOG = [{ id: "b-walking", v: 3, name: "Walking with you (Novelbright)", json: "songs/walking.json", audio: "songs/walking.mp3" }];
+    const CATALOG = [
+      { id: "b-walking", v: 3, name: "Walking with you (Novelbright)", json: "songs/walking.json", audio: "songs/walking.mp3" },
+      { id: "b-heroine", v: 1, name: "히로인 (back number)", json: "songs/heroine.json", audio: "songs/heroine.mp3" },
+    ];
 
     // ---------- 상태 ----------
     let songs = [];
@@ -3400,9 +3403,9 @@
       }
     }
 
-    const CH = { "": [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], add9: [0, 2, 4, 7], sus4: [0, 5, 7] };
+    const CH = { "": [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], add9: [0, 2, 4, 7], sus4: [0, 5, 7], "7sus4": [0, 5, 7, 10] };
     function chordPcs(c) {
-      const m = /^([A-G])([♯♭]?)(m7|M7|m|7|add9|sus4)?(?:\/([A-G])([♯♭]?))?$/.exec(c);
+      const m = /^([A-G])([♯♭]?)(m7|M7|m|7sus4|7|add9|sus4)?(?:\/([A-G])([♯♭]?))?$/.exec(c);
       if (!m) return null;
       const f = (l, a) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[l] + (a === "♯") - (a === "♭") + 12;
       const o = new Set(CH[m[3] || ""].map((i) => (f(m[1], m[2]) + i) % 12));
@@ -3471,6 +3474,15 @@
         }
         last = g;
       }
+      // 한 순간에 그 손이 칠 음이 전부 같은 만큼 옥타브가 옮겨 갔으면, 코드음이어도 틀린 것이다(자리바꿈은 음마다 옮긴 만큼이 다르다)
+      const moved = new Map();
+      P.exp.forEach((e, j) => {
+        if (!e.g) return;
+        const d = S[j] == null ? 0 : P.keys[S[j]].m - e.m;
+        const o = d % 12 ? 0 : d;
+        const k = e.q + e.h;
+        moved.set(k, moved.has(k) && moved.get(k) !== o ? 0 : o);
+      });
       const cho = [];
       // 화음에 같이 넣은 음이 바로 뒤 박의 음과 짝지어지면 「빠름」이 된다. 다른 순간의 음과 한꺼번에 눌렀으면 화음의 하나로 본다
       const together = (j) => {
@@ -3488,7 +3500,7 @@
         const b = at(e.b);
         b.n++;
         const g = segOf(e.q);
-        const c = !!good.get(g) && (S[j] != null ? inChord(P, g, P.keys[S[j]].m) : E[j] == null || Math.abs(E[j]) > HIT || (Math.abs(E[j]) > TIM && together(j)));
+        const c = !!good.get(g) && !moved.get(e.q + e.h) && (S[j] != null ? inChord(P, g, P.keys[S[j]].m) : E[j] == null || Math.abs(E[j]) > HIT || (Math.abs(E[j]) > TIM && together(j)));
         (b.ev[e.q] = b.ev[e.q] || []).push({ m: e.m, d: E[j], k: S[j] == null ? null : P.keys[S[j]].m, c });
         if (c) {
           b.ch++;
@@ -5296,24 +5308,26 @@
       const lastId = LS.get("lp.last", null);
       for (const c of CATALOG) {
         const p = saved.find((r) => r.id === "pack:" + c.id);
-        if (p) addPack(c, p, saved);
+        if (p) addPack(c, p, saved, lastId);
         if (!p || p.v !== c.v) await getPack(c, saved, !!p);
       }
       for (const r of saved) if (r.blob && !String(r.id).startsWith("pack:")) songs.push(r);
       if (!cur && songs.length) selectSong(songs.find((s) => s.id === lastId) || songs[0]);
     });
-    function addPack(c, p, saved) {
+    // lastId 가 있으면(앱을 여는 중) 마지막에 연 곡만 고른다. 새로 받은 곡은 바로 고른다
+    function addPack(c, p, saved, lastId) {
       const s = Object.assign({ builtin: true, gv: p.v, sections: [], rate: 1, loop: null }, p.data, { mem: p.blob });
       const r = saved.find((x) => x.id === c.id);
       if (r) Object.assign(s, { sections: r.sections || [], loop: r.loop || null, rate: r.rate || 1 });
       songs = songs.filter((x) => x.id !== s.id);
       songs.unshift(s);
       $("setup").hidden = true;
-      if (phase === "idle") selectSong(s);
+      if (phase === "idle" && (!lastId || lastId === s.id || (cur && cur.id === s.id))) selectSong(s);
     }
     async function getPack(c, saved, quiet) {
       const say = (t, btn) => {
         if (quiet) return;
+        if (songs.length) return void (btn ? toast("「" + c.name + "」을 아직 받지 못했어요. 인터넷이 되는 곳에서 다시 열면 받아요.", 5000) : toast(t, 0));
         $("setup").hidden = false;
         $("setupText").textContent = t;
         $("setupGo").hidden = !btn;
@@ -5325,7 +5339,8 @@
         const data = await (await window.earLog.file(c.json)).json();
         const raw = await (await window.earLog.file(c.audio)).arrayBuffer();
         const rec = { id: "pack:" + c.id, v: c.v, data, blob: new Blob([raw], { type: "audio/mpeg" }) };
-        if (!(await store.put(rec))) toast("이 앱에는 곡을 저장하지 못해요. 열 때마다 다시 받아요.", 5000);
+        const kept = await store.put(rec);
+        toast(kept ? "「" + c.name + "」을 받았어요." : "이 앱에는 곡을 저장하지 못해요. 열 때마다 다시 받아요.", kept ? 2600 : 5000);
         addPack(c, rec, saved);
       } catch (e) {
         say("곡을 받지 못했어요" + (e === 401 ? ". 열쇠의 기한이 지났는지 확인해 주세요." : ". 인터넷을 확인하고 다시 눌러 주세요."), true);
