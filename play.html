@@ -203,7 +203,7 @@
     background: #e0201a;
   }
   .keylegend .both {
-    background: #a8701a;
+    background: #2f6fb5;
   }
   svg.keys {
     display: block;
@@ -224,7 +224,7 @@
     fill: #e0201a;
   }
   .keys .both {
-    fill: #a8701a;
+    fill: #2f6fb5;
   }
   .keys text {
     font: 700 10px var(--font);
@@ -233,6 +233,52 @@
   }
   .keys text.on {
     fill: #fff;
+  }
+  .mom {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(66px, 1fr));
+    gap: 6px;
+  }
+  .mom > div {
+    padding: 6px;
+    border-radius: 8px;
+    border: 1.5px solid #1f8a55;
+    background: var(--surface);
+  }
+  .mom > .tim {
+    border-color: #c97a00;
+  }
+  .mom > .bad {
+    border-color: #e0201a;
+  }
+  .mom small,
+  .mom em {
+    display: block;
+    font-size: 13px;
+    font-style: normal;
+    color: var(--muted);
+  }
+  .mom em {
+    word-break: keep-all;
+  }
+  .mom b {
+    color: inherit;
+  }
+  .mom .ok span,
+  .mom span.ok {
+    color: #1f8a55;
+  }
+  .mom span.tim {
+    color: #a86400;
+  }
+  .mom span.bad {
+    color: #e0201a;
+  }
+  .res-list .more {
+    grid-column: 1 / -1;
+    margin: 0;
+    font-size: 14px;
   }
   .res-list svg.keys {
     grid-column: 1 / -1;
@@ -1436,10 +1482,10 @@
 <div class="drawer" id="dRes" role="dialog" aria-modal="true" aria-labelledby="dResT" hidden>
   <div class="sheet-top"><h2 id="dResT">채점</h2><button class="btn" type="button" data-close>닫기</button></div>
   <div class="res-top" id="resTop"></div>
-  <section class="group" id="resBarsBox"><div class="label"><span>마디마다</span></div><p class="keylegend"><i class="want"></i>쳐야 할 자리<i class="did"></i>친 자리<span><i class="both"></i>둘 다</span></p><ul class="res-list" id="resBars"></ul></section>
+  <section class="group" id="resBarsBox"><div class="label"><span>마디마다</span></div><p class="keylegend"><i class="want"></i>쳐야 할 자리<i class="did"></i>잘못 친 자리<span><i class="both"></i>맞게 친 자리</span></p><ul class="res-list" id="resBars"></ul></section>
   <section class="group"><div class="label"><span>최근에 친 바퀴</span></div><ul class="res-list" id="resHist"></ul></section>
   <section class="group"><div class="label"><span>악보의 색</span></div><div class="key"><span><i style="background:#1f8a55"></i>맞음</span><span><i style="background:#d18a00"></i>음은 맞고 박자가 어긋남</span><span><i style="background:#e0201a"></i>놓치거나 다른 음</span><span>옆의 글자는 대신 친 음, ↓↑ 는 한 옥타브 낮게·높게 친 것</span><span>흐린 줄은 채점하지 않아요</span></div>
-  <p class="hint">점수는 맞은 음 1점, 박자가 어긋난 음 반 점이에요. 다른 음과 안 친 음은 0점, 더 친 음은 깎여요. 이름이 같아도 옥타브가 다르면 다른 음이에요. 박자는 0.085초 넘게 어긋나면 주황, 0.25초를 넘으면 놓친 것으로 봐요.</p>
+  <p class="hint">점수는 맞은 음 1점, 박자가 어긋난 음 반 점이에요. 다른 음과 안 친 음은 0점, 더 친 음은 깎여요. 이름이 같아도 옥타브가 다르면 다른 음이에요. 박자는 0.085초 넘게 어긋나면 주황, 0.25초를 넘으면 0점이에요.</p>
   <p class="hint" id="resHow"></p></section>
 </div>
 <div class="drawer" id="dSet" role="dialog" aria-modal="true" aria-labelledby="dSetT" hidden>
@@ -2997,10 +3043,81 @@
       setLag(f.lag);
       return true;
     }
+    // 박자가 밀리면 한 순간만 늦는 게 아니라 그 뒤가 함께 밀린다. 순간마다 얼마나 밀렸는지(D)를 이어지게 어림한 뒤 짝을 짓는다.
+    // 가까운 음끼리만 짝지으면, 한 박 밀린 화음을 「안 친 음」과 「더 친 음」으로 두 번 적게 된다
+    function follow1(P) {
+      const lag = lagS();
+      const mom = [];
+      P.exp.forEach((e, j) => {
+        if (!e.g) return;
+        const z = mom.at(-1);
+        if (z && Math.abs(z.t - e.t) < 0.01) z.j.push(j);
+        else mom.push({ t: e.t, j: [j] });
+      });
+      mom.sort((a, b) => a.t - b.t);
+      const O = [];
+      for (let o = -0.3; o < 0.46; o += 0.03) O.push(Math.round(o * 100) / 100);
+      let c = O.map(() => 0);
+      const back = [];
+      for (const z of mom) {
+        const near = P.keys.map((k) => ({ m: k.m, d: (k.t - z.t) / P.r - lag })).filter((k) => Math.abs(k.d) < 0.6);
+        const b = [];
+        c = O.map((o, i) => {
+          let best = 1e9;
+          for (let h = 0; h < O.length; h++) {
+            const v = c[h] + Math.abs(O[h] - o) * 6;
+            if (v < best) {
+              best = v;
+              b[i] = h;
+            }
+          }
+          let got = 0;
+          for (const j of z.j) {
+            let g = 0;
+            for (const k of near) {
+              const w = Math.abs(k.d - o);
+              if (w < 0.1 && (k.m - P.exp[j].m) % 12 === 0) g = Math.max(g, (k.m === P.exp[j].m ? 1 : 0.6) * (1 - w * 4));
+            }
+            got += g;
+          }
+          return best - got + Math.abs(o) * 0.5;
+        });
+        back.push(b);
+      }
+      const D = new Array(P.exp.length).fill(0);
+      let at = c.indexOf(Math.min(...c));
+      for (let i = mom.length - 1; i >= 0; i--) {
+        for (const j of mom[i].j) D[j] = O[at];
+        at = back[i][at];
+      }
+      const K = new Array(P.keys.length).fill(null);
+      const E = new Array(P.exp.length).fill(null);
+      const run = (g, w) => {
+        const c2 = [];
+        P.keys.forEach((k, i) =>
+          P.exp.forEach((e, j) => {
+            if (e.g !== g || e.m !== k.m || K[i] != null) return;
+            const d = (k.t - e.t) / P.r - lag;
+            const v = Math.min(Math.abs(d - D[j]), Math.abs(d) + (w === NEAR ? 1 : 0));
+            if (v <= w) c2.push([v, i, j, d]);
+          }),
+        );
+        c2.sort((a, b) => a[0] - b[0]);
+        for (const [, i, j, d] of c2)
+          if (K[i] == null && E[j] == null) {
+            K[i] = j;
+            E[j] = d;
+          }
+      };
+      run(true, NEAR);
+      run(true, HIT);
+      run(false, HIT);
+      return { K, E, D };
+    }
     // 친 음과 악보의 짝. K: 친 음 → 맞은 악보 음, E: 악보 음 → 어긋난 시간, S: 악보 음 → 그 자리에 대신 친 음(번째)
     // 대신 친 음은 같은 이름의 다른 옥타브를 먼저, 그다음 가까운 음을 찾는다
     function pair(P) {
-      const { K, E } = match(P.keys, P.exp, P.r, lagS());
+      const { K, E, D } = follow1(P);
       const S = new Array(P.exp.length).fill(null);
       const join = (cost) => {
         const c = [];
@@ -3008,7 +3125,7 @@
           if (K[i] != null) return;
           P.exp.forEach((e, j) => {
             if (!e.g || E[j] != null || S[j] != null) return;
-            const v = cost(k, e, Math.abs((k.t - e.t) / P.r - lagS()));
+            const v = cost(k, e, Math.min(Math.abs((k.t - e.t) / P.r - lagS()), Math.abs((k.t - e.t) / P.r - lagS() - D[j])));
             if (v != null) c.push([v, i, j]);
           });
         });
@@ -3019,7 +3136,7 @@
             K[i] = j;
           }
       };
-      join((k, e, d) => ((k.m - e.m) % 12 === 0 && d <= HIT ? d : null));
+      join((k, e, d) => (k.m !== e.m && (k.m - e.m) % 12 === 0 && d <= HIT ? d : null));
       // 손이 통째로 한 옥타브 옮겨 갔는지. 그러면 채점하지 않는 줄의 음과 우연히 같아진 것도 옥타브가 틀린 것으로 돌리고,
       // 옮겨 간 만큼 되돌려 놓고 가까운 음을 찾는다(시3 자리에 도3)
       const cnt = {};
@@ -3034,15 +3151,17 @@
           S[j] = i;
           K[i] = j;
         });
-      join((k, e, d) => (d <= NEAR && Math.abs(k.m - off - e.m) <= 7 ? Math.abs(k.m - off - e.m) + d : null));
+      join((k, e, d) => (d <= NEAR && k.m !== e.m && Math.abs(k.m - off - e.m) <= 4 ? Math.abs(k.m - off - e.m) + d : null));
       return { K, E, S };
     }
     const arrow = (m, k) => (Math.abs(k - m) % 12 === 0 ? (k < m ? "↓" : "↑") : NAMES[k % 12]);
     function repaint(P) {
       const { E, S } = pair(P);
       P.exp.forEach((e, j) => {
-        if (!e.g) return;
-        if (E[j] != null) {
+        if (!e.g || (P !== G.cur && G.cur && G.cur.exp.some((x) => x.id === e.id && (x.k || x.w)))) return;
+        if (E[j] == null && S[j] == null) {
+          if (e.k) paintNote(e.id, "miss");
+        } else if (E[j] != null) {
           e.k = 1;
           paintNote(e.id, Math.abs(E[j]) > TIM ? "tim" : "hit");
         } else if (S[j] != null) {
@@ -3069,7 +3188,7 @@
       const exp = [];
       for (const n of cur.notes) {
         const nt = tOf(n[0]);
-        if (nt >= t - 0.02 && nt < to - 0.02) exp.push({ t: nt, m: n[1], h: n[2], p: n[1], g: st.hand.includes(n[2]), id: n[3], b: barIdxP(n[0]) });
+        if (nt >= t - 0.02 && nt < to - 0.02) exp.push({ t: nt, m: n[1], h: n[2], p: n[1], g: st.hand.includes(n[2]), id: n[3], b: barIdxP(n[0]), q: n[0] });
       }
       G.cur = { from: t, to, r: rate, exp, keys: [], ped: [], at: Date.now(), gd: gd.on, full: !!loop && Math.abs(t - loop.a) < 0.05, hand: st.hand, cq: cq ? cq.i : null };
       for (const [id, c] of G.mark) if (c === "hit") paintNote(id, "");
@@ -3180,7 +3299,7 @@
         hi = Math.max(...bs);
       }
       const bars = {};
-      const at = (b) => (bars[b] = bars[b] || { n: 0, ok: 0, tim: 0, miss: 0, extra: 0, late: 0, early: 0, sub: 0, lost: [], subs: [], more: [] });
+      const at = (b) => (bars[b] = bars[b] || { n: 0, ok: 0, tim: 0, miss: 0, extra: 0, late: 0, early: 0, sub: 0, far: 0, ev: {}, more: [] });
       const cut = P.done ? P.end : P.end - (HIT + lag) * P.r;
       const devs = [];
       P.exp.forEach((e, j) => {
@@ -3189,18 +3308,16 @@
         if (early && E[j] == null && S[j] == null && e.t > P.end - (HIT + lag) * P.r) return;
         const b = at(e.b);
         b.n++;
+        (b.ev[e.q] = b.ev[e.q] || []).push({ m: e.m, d: E[j], k: S[j] == null ? null : P.keys[S[j]].m });
         if (S[j] != null) {
           const x = { m: e.m, k: P.keys[S[j]].m, h: e.h };
           b.sub++;
-          b.subs.push(x);
           subs.push(x);
-        } else if (E[j] == null) {
-          b.miss++;
-          b.lost.push(e.m);
-        }
+        } else if (E[j] == null) b.miss++;
         else {
           devs.push(E[j]);
-          if (Math.abs(E[j]) > TIM) {
+          if (Math.abs(E[j]) > HIT) b.far++;
+          else if (Math.abs(E[j]) > TIM) {
             b.tim++;
             b[E[j] > 0 ? "late" : "early"]++;
           } else b.ok++;
@@ -3211,10 +3328,10 @@
         if (K[i] != null) return;
         const b = at(barOf(k));
         b.extra++;
-        b.more.push(k.m);
+        b.more.push({ m: k.m, q: pOf(k.t - lag * P.r) });
       });
       for (const x of subs) wrong[x.m + ">" + x.k] = (wrong[x.m + ">" + x.k] || 0) + 1;
-      const sum = { n: 0, ok: 0, tim: 0, miss: 0, extra: 0, late: 0, early: 0, sub: 0 };
+      const sum = { n: 0, ok: 0, tim: 0, miss: 0, extra: 0, late: 0, early: 0, sub: 0, far: 0 };
       for (const b of Object.values(bars)) for (const k in sum) sum[k] += b[k];
       // 한 손이 통째로 다른 옥타브에 있었는지
       let shift = null;
@@ -3251,7 +3368,7 @@
         for (const [b, x] of Object.entries(R.bars)) {
           if (!x.n) continue;
           const no = barNo(+b);
-          s.bar[no] = [...(s.bar[no] || []), [P.at, Math.round(P.r * 100), x.n, Math.round(scoreOf(x) * 100), x.miss, x.tim, x.extra, x.sub]].slice(-8);
+          s.bar[no] = [...(s.bar[no] || []), [P.at, Math.round(P.r * 100), x.n, Math.round(scoreOf(x) * 100), x.miss, x.tim + x.far, x.extra, x.sub]].slice(-8);
         }
         s.hist = [...(s.hist || []), [P.at, base.from, base.to, base.bpm, Math.round(R.score * 100), P.hand, P.gd ? 1 : 0]].slice(-40);
         saveSt();
@@ -3266,7 +3383,7 @@
       const p3 = (t) => Math.round(pOf(t) * 1000) / 1000;
       window.earLog.add({
         ...base, m: "pass", g: graded ? 1 : 0, cq: P.cq, rv: P.rv || 0, done: P.done ? 1 : 0, lag: st.lag, oct: R.shift ? { [R.shift.h]: R.shift.d } : {}, sc: Math.round(R.score * 100), sum: R.sum, wrong: R.wrong,
-        bars: Object.fromEntries(Object.entries(R.bars).map(([b, x]) => [barNo(+b), [x.n, x.ok, x.early, x.late, x.miss, x.extra, x.sub]])),
+        bars: Object.fromEntries(Object.entries(R.bars).map(([b, x]) => [barNo(+b), [x.n, x.ok, x.early, x.late, x.miss, x.extra, x.sub, x.far]])),
         k: P.keys.map((k) => [p3(k.t), k.m, k.v, k.h == null ? -1 : k.h]), ped: P.ped.map((x) => [p3(x[0]), x[1]]),
       });
       if (phase === "idle") window.earLog.flush();
@@ -3274,6 +3391,8 @@
     let lastR = null;
     const NAMES = ["도", "도♯", "레", "미♭", "미", "파", "파♯", "솔", "라♭", "라", "시♭", "시"];
     const cls3 = (v) => (v >= 90 ? "g3" : v >= 70 ? "g2" : "g1");
+    const beatSay = (q) => Math.floor(q + 0.01) + 1 + "박" + (Math.abs(q % 1) > 0.05 ? (Math.abs((q % 1) - 0.5) < 0.05 ? " 반" : "+") : "");
+    const octGap = (o) => (Math.abs(o) === 12 ? "한" : "두") + " 옥타브 " + (o < 0 ? "낮게" : "높게");
     // 건반 그림: 초록은 칠 자리, 빨강은 친 자리
     function keys(want, did) {
       const all = [...want, ...did, 60];
@@ -3348,20 +3467,50 @@
       if (R)
         for (const k of Object.keys(R.bars).sort((a, b) => a - b)) {
           const x = R.bars[k];
-          const w = [];
-          const uniq = {};
-          for (const y of x.subs) uniq[y.m + ">" + y.k] = (uniq[y.m + ">" + y.k] || 0) + 1;
-          for (const [q, n] of Object.entries(uniq)) {
-            const [m, k2] = q.split(">").map(Number);
-            w.push(full(m) + " 자리에 " + full(k2) + (n > 1 ? " " + n + "번" : ""));
+          const li = line(barNo(+k) + "마디", Math.round(scoreOf(x) * 100), x.ok === x.n && !x.extra ? "다 맞음" : "");
+          const b0 = cur.bars[k].p;
+          // 순간마다 칠 음을 전부 적고 그 아래에 어떻게 쳤는지 적는다. 틀린 음만 뽑아 적으면 그것만 치라는 말로 읽힌다
+          if (x.ok < x.n || x.extra) {
+            const box = document.createElement("div");
+            box.className = "mom";
+            for (const q of Object.keys(x.ev).sort((a, b) => a - b)) {
+              const v = x.ev[q].sort((a, b) => a.m - b.m);
+              const c = document.createElement("div");
+              const hd = document.createElement("small");
+              hd.textContent = beatSay(q - b0);
+              const nt = document.createElement("b");
+              const says = [];
+              const ds = v.filter((y) => y.d != null && Math.abs(y.d) > TIM).map((y) => y.d);
+              for (const [n, y] of v.entries()) {
+                const u = document.createElement("span");
+                u.textContent = NAMES[y.m % 12];
+                u.className = y.k != null || y.d == null ? "bad" : Math.abs(y.d) > TIM ? "tim" : "ok";
+                nt.append(...(n ? ["·", u] : [u]));
+                if (y.k != null) says.push((y.k - y.m) % 12 ? full(y.k) + "로 침" : octGap(y.k - y.m));
+              }
+              const lost = v.filter((y) => y.k == null && y.d == null);
+              if (lost.length) says.push(lost.length === v.length ? "안 침" : lost.map((y) => NAMES[y.m % 12]).join("·") + " 빠짐");
+              if (ds.length) {
+                const d = median(ds);
+                says.push(Math.abs(d).toFixed(1) + "초 " + (d > 0 ? "늦음" : "빠름"));
+              }
+              const why = document.createElement("em");
+              why.textContent = [...new Set(says)].join(", ") || "맞음";
+              c.className = v.some((y) => y.k != null || y.d == null) ? "bad" : ds.length ? "tim" : "ok";
+              c.append(hd, nt, why);
+              box.append(c);
+            }
+            li.append(box);
+            if (x.more.length) {
+              const p = document.createElement("p");
+              p.className = "more";
+              p.textContent = "악보에 없는데 친 음: " + x.more.map((y) => full(y.m) + "(" + beatSay(Math.max(0, Math.round((y.q - b0) * 2) / 2)) + "쯤)").join(", ");
+              li.append(p);
+            }
+            // 건반은 음을 잘못 짚었을 때만, 그 순간에 칠 음을 전부 그린다
+            const w = Object.values(x.ev).filter((v) => v.some((y) => y.k != null)).flat();
+            if (w.length) li.append(keys(w.map((y) => y.m), w.filter((y) => y.k != null || y.d != null).map((y) => (y.k != null ? y.k : y.m))));
           }
-          const names = (a) => [...new Set(a)].map((m) => full(m) + (a.filter((y) => y === m).length > 1 ? " " + a.filter((y) => y === m).length + "번" : "")).join(", ");
-          if (x.lost.length) w.push("안 친 음 " + names(x.lost));
-          if (x.late) w.push("늦음 " + x.late);
-          if (x.early) w.push("빠름 " + x.early);
-          if (x.extra) w.push("더 친 음 " + names(x.more));
-          const li = line(barNo(+k) + "마디", Math.round(scoreOf(x) * 100), w.join(" · ") || "다 맞음");
-          if (x.subs.length || x.lost.length || x.more.length) li.append(keys([...x.subs.map((y) => y.m), ...x.lost], [...x.subs.map((y) => y.k), ...x.more]));
           $("resBars").append(li);
         }
       $("resHist").textContent = "";
@@ -3384,6 +3533,7 @@
       if (s.sub) parts.push("다른 음 " + s.sub);
       if (s.miss) parts.push("놓친 음 " + s.miss);
       if (s.extra) parts.push("악보에 없는 음 " + s.extra);
+      if (s.far) parts.push("크게 밀린 음 " + s.far);
       if (s.tim) parts.push("박자 " + s.tim + (s.late > s.early * 2 ? "(늦음)" : s.early > s.late * 2 ? "(빠름)" : ""));
       t.textContent = parts.join(" · ") || "틀린 음 없음";
       if (R.shift) {
