@@ -62,6 +62,22 @@ window.earLog = (() => {
     return res;
   }
 
+  /* 여러 기기가 같이 쓰는 작은 상태 파일(손번호). 없으면 null. write 는 그사이 다른 기기가 고쳤으면(409) 던진다 */
+  async function read(path) {
+    const res = await fetch(API.slice(0, -4) + path, { cache: "no-store", headers: { Authorization: "Bearer " + get(TK), Accept: "application/vnd.github+json" } });
+    if (res.status === 404) return null;
+    if (!res.ok) throw res.status;
+    const j = await res.json();
+    return { sha: j.sha, data: JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(j.content.replace(/\s/g, "")), (c) => c.charCodeAt(0)))) };
+  }
+  async function write(path, data, sha, message) {
+    const res = await fetch(API.slice(0, -4) + path, {
+      method: "PUT", headers: { Authorization: "Bearer " + get(TK), Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+      body: JSON.stringify({ message, content: b64(JSON.stringify(data)), ...(sha ? { sha } : {}) }),
+    });
+    if (!res.ok) throw res.status;
+  }
+
   let box;
   function draw() {
     if (!box) return;
@@ -83,5 +99,5 @@ window.earLog = (() => {
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(true) });
   addEventListener("online", () => flush());
   if (document.readyState === "loading") addEventListener("DOMContentLoaded", mount); else mount();
-  return { add, flush, file, on: () => !!get(TK) };
+  return { add, flush, file, read, write, on: () => !!get(TK) };
 })();
