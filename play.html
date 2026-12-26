@@ -1679,12 +1679,12 @@
     </div>
   </section>
   <section class="group" aria-label="채점">
-    <div class="label"><span>채점할 손</span></div>
+    <div id="handBox"><div class="label"><span>채점할 손</span></div>
     <div class="row" id="handChips">
       <button class="chip" type="button" data-h="RL">두 손</button>
       <button class="chip" type="button" data-h="L">왼손만</button>
       <button class="chip" type="button" data-h="R">오른손만</button>
-    </div>
+    </div></div>
     <div class="label"><span>소리 지연 빼기</span><span class="val" id="lagOut"></span></div>
     <div class="row" id="lagBtns">
       <button class="chip" type="button" data-l="-10">−10</button>
@@ -2082,6 +2082,7 @@
     const CATALOG = [
       { id: "b-walking", v: 3, name: "Walking with you (Novelbright)", json: "songs/walking.json", audio: "songs/walking.mp3" },
       { id: "b-heroine", v: 1, name: "히로인 (back number)", json: "songs/heroine.json", audio: "songs/heroine.mp3" },
+      { id: "b-gyakko-ado", v: 1, name: "역광 (Ado 판, 원곡 키)", json: "songs/gyakko.json", audio: "songs/gyakko.mp3" },
     ];
 
     // ---------- 상태 ----------
@@ -3403,9 +3404,9 @@
       }
     }
 
-    const CH = { "": [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], add9: [0, 2, 4, 7], sus4: [0, 5, 7], "7sus4": [0, 5, 7, 10] };
+    const CH = { "": [0, 4, 7], m: [0, 3, 7], M7: [0, 4, 7, 11], m7: [0, 3, 7, 10], 7: [0, 4, 7, 10], add9: [0, 2, 4, 7], sus4: [0, 5, 7], "7sus4": [0, 5, 7, 10], "°": [0, 3, 6], "+": [0, 4, 8] };
     function chordPcs(c) {
-      const m = /^([A-G])([♯♭]?)(m7|M7|m|7sus4|7|add9|sus4)?(?:\/([A-G])([♯♭]?))?$/.exec(c);
+      const m = /^([A-G])([♯♭]?)(m7|M7|m|7sus4|7|add9|sus4|°|\+)?(?:\/([A-G])([♯♭]?))?$/.exec(c);
       if (!m) return null;
       const f = (l, a) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[l] + (a === "♯") - (a === "♭") + 12;
       const o = new Set(CH[m[3] || ""].map((i) => (f(m[1], m[2]) + i) % 12));
@@ -4098,6 +4099,10 @@
       $("weakBox").hidden = !cur.notes;
       $("gdBox").classList.toggle("scored", true);
       for (const id of [...G.mark.keys()]) paintNote(id, "");
+      // 한 단짜리 건반 악보에는 왼손이 없다. 다른 곡에서 고른 「왼손만」이 남아 있으면 아무것도 채점되지 않는다
+      cur.one = has && !cur.notes.some((n) => n[2] === "L");
+      if (cur.one) st.hand = gd.hand = "RL";
+      $("handBox").hidden = $("gdHand").hidden = cur.one;
       for (const c of $("handChips").children) c.setAttribute("aria-pressed", String(c.dataset.h === st.hand));
       renderLag();
       if (rowsOf === cur) {
@@ -4135,14 +4140,16 @@
       const v = cur.svgs[r].match(/viewBox="0 0 (\S+) (\S+)"/);
       return v[2] / v[1];
     };
+    // 줄 높이 어림은 두 단 악보 기준이다. 한 단이면 낮은 만큼 더 넓게 편다
+    const lowK = () => (cur.one ? Math.min(1, Math.max(...cur.rows.map((_, r) => ratio(r))) / 0.345) : 1);
     function gigLayout(keep) {
       const cs = getComputedStyle(stage);
       const H = stage.clientHeight - parseFloat(cs.paddingTop);
       const W = stage.clientWidth;
-      const fit = Math.max(1, Math.floor(H / ((W - 16) * 0.345)));
+      const fit = Math.max(1, Math.floor(H / ((W - 16) * 0.345 * lowK())));
       const n = Math.max(fit, Math.min(8, Math.max(2, fit) + (st.gz || 0))); // 눕히면 한 줄만 들어가 너무 자주 넘기게 되니 두 줄부터
       st.gz = n - Math.max(2, fit);
-      const w = Math.min(W, Math.floor(H / n / 0.363) + 16);
+      const w = Math.min(W, Math.floor(H / n / (0.363 * lowK())) + 16);
       $("score").style.maxWidth = w + "px";
       pages = [];
       let used = 1e9;
@@ -4232,7 +4239,7 @@
     function sizeScore() {
       if (gig) return gigLayout(pages[pageNow][0]);
       const n = st.zoom || 2;
-      $("score").style.maxWidth = n === 1 ? "" : Math.max(320, Math.round((stage.clientHeight / n - 16) / 0.35)) + "px";
+      $("score").style.maxWidth = n === 1 ? "" : Math.max(320, Math.round((stage.clientHeight / n - 16) / (0.35 * lowK()))) + "px";
       hereKey = rngKey = "";
       rowNow = -1;
       for (const c of $("zoom").children) c.setAttribute("aria-pressed", String(+c.dataset.v === n));
