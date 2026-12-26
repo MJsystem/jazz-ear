@@ -7,7 +7,7 @@
 - `course.css` — 두 코스가 같이 쓰는 모양
 - `course.html` — 코드 코스 (단원과 레슨, 복습 시기 계산, 연속 기록, 60초 도전. 기록은 localStorage `course.st`)
 - `drill.html` — 12키 코드 드릴 (코드 이름·키와 도수를 보고 건반으로 잡기, 코드의 3·7·9음 찾기, 아르페지오, 보이싱 펼치기·얹기·이어 잡기, 내 곡 코드로만 풀기, Web MIDI)
-- `play.html` — 반주 연습 (노래에 맞춰 치면 MIDI 로 음마다 채점, 악보에 표시, 한 줄씩 정복, 구간·빠르기·카운트 직접 고르기. 기록은 localStorage `play.st`). 음원과 악보는 공개하지 않는다. 비공개 저장소 jazz-ear-log 의 `songs/` 에서 기록 열쇠로 받아 IndexedDB `play-along` 에 둔다. 악보가 화면을 채우고 조절은 서랍에 있다. 손번호는 localStorage `play.fg` 와 비공개 저장소 `state/` 를 맞추고, 시범 연주는 `piano/` 의 소리로 악보를 들려준다
+- `play.html` — 반주 연습 (노래에 맞춰 치면 MIDI 로 음마다 채점, 악보에 표시, 한 줄씩 정복, 구간·빠르기·카운트 직접 고르기. 기록은 localStorage `play.st`). 음원과 악보는 공개하지 않는다. 비공개 저장소 jazz-ear-log 의 `songs/` 에서 기록 열쇠로 받아 IndexedDB `play-along` 에 둔다. 악보가 화면을 채우고 조절은 서랍에 있다. 「합주 보기」는 피아노 연결 없이 악보만 한 장씩 넘긴다(누르기·밀기·페달). 손번호와 별표는 localStorage `play.fg` 와 비공개 저장소 `state/` 를 맞추고, 시범 연주는 `piano/` 의 소리로 악보를 들려준다
 - `piano/` — 시범 연주 소리. Salamander Grand Piano V3 (Alexander Holm, [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)) 를 짧게 줄인 것. 만드는 법은 jazz-ear-log 의 `songs/build_piano.py`
 - `voicing.html` — 보이싱 비교 듣기 (한 음 얹기·펼치기·진행을 기본과 번갈아 듣기)
 - `log.js` — 연습 기록을 비공개 저장소로 보내기 (열쇠는 기기에만 있고 이 저장소에는 없다)

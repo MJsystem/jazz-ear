@@ -664,6 +664,7 @@
   }
   .dock .bpm .btn {
     flex: 1 1 48px;
+    padding: 4px 2px;
     font-size: 12px;
     border-radius: 0;
   }
@@ -719,17 +720,31 @@
       flex-wrap: wrap;
       gap: 6px;
     }
+    .gigbar {
+      gap: 5px;
+    }
+    .gigbar .btn {
+      padding: 4px 8px;
+    }
+    .gigbar select {
+      flex: 1 1 90px;
+    }
+    .gigbar .turn {
+      min-width: 44px;
+    }
     #dock .btn {
       flex: 1 1 21%;
       min-height: 48px;
     }
     #dock .bpm {
-      flex: 1 1 34%;
+      flex: 1 1 28%;
     }
+    #dock #gigBtn,
     #dock #gdBtn,
     #dock #fgBtn,
     #dock #openSet {
-      flex-basis: 17%;
+      flex-basis: 14%;
+      padding-inline: 2px;
     }
     #dock .bpm .btn {
       flex: 1 1 30%;
@@ -1005,21 +1020,93 @@
     stroke: #1457b0;
     stroke-width: 34px;
   }
+  .gig .score text.fg {
+    font-size: 420px;
+    stroke-width: 110px;
+  }
+  .gig .score text.fg.side {
+    font-size: 330px;
+    stroke-width: 90px;
+  }
+  .score text.star {
+    font: 400px sans-serif;
+    fill: #e8950c;
+    stroke: #fff;
+    stroke-width: 60px;
+    paint-order: stroke;
+    text-anchor: end;
+  }
+  .gig .score text.star {
+    font-size: 520px;
+  }
+  /* 합주 보기: 악보만 한 장씩 */
+  .gig .strip,
+  .gig .dock,
+  .gig .score .here,
+  .gig .score .rng {
+    display: none;
+  }
+  .gig .stage {
+    overflow: hidden;
+    touch-action: none;
+    padding-top: env(safe-area-inset-top, 0px);
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .gig .score {
+    padding-block: 0;
+  }
+  .gigbar {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #1c1613;
+    color: #fff;
+    padding: 4px max(10px, env(safe-area-inset-right, 0px)) calc(4px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px));
+  }
+  .gigbar .btn,
+  .gigbar select {
+    min-height: 40px;
+    background: #2c2420;
+    color: #fff;
+    border: 1px solid #4a3d37;
+    border-radius: 10px;
+    font: 500 14px var(--font);
+  }
+  .gigbar select {
+    flex: 0 1 220px;
+    min-width: 0;
+    padding: 0 8px;
+  }
+  .gigbar .sizes {
+    display: flex;
+    gap: 4px;
+    margin-right: auto;
+  }
+  .gigbar .turn {
+    min-width: 56px;
+  }
+  .gigbar b {
+    font: 700 16px var(--num);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
   .fging .score .sys {
     cursor: pointer;
   }
   .score g.off {
     opacity: 0.28;
   }
-  .score g.note.hit {
+  body:not(.gig) .score g.note.hit {
     fill: #1f8a55;
     color: #1f8a55;
   }
-  .score g.note.tim {
+  body:not(.gig) .score g.note.tim {
     fill: #d18a00;
     color: #d18a00;
   }
-  .score g.note.miss {
+  body:not(.gig) .score g.note.miss {
     fill: #e0201a;
     color: #e0201a;
   }
@@ -1111,7 +1198,7 @@
   <div class="score" id="score" aria-label="악보"></div>
 </main>
 <div class="count" id="count" hidden>1</div>
-<div class="pop" id="pop" role="dialog" aria-label="마디" hidden><b></b><button class="btn" type="button" data-p="go">여기부터 치기</button><button class="btn" type="button" data-p="a">시작 마디로</button><button class="btn" type="button" data-p="b">끝 마디로</button></div>
+<div class="pop" id="pop" role="dialog" aria-label="마디" hidden><b></b><button class="btn" type="button" data-p="go">여기부터 치기</button><button class="btn" type="button" data-p="a">시작 마디로</button><button class="btn" type="button" data-p="b">끝 마디로</button><button class="btn" type="button" data-p="star"></button></div>
 
 <div class="dock" id="dock">
   <button class="btn needs" type="button" id="restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z" /></svg>구간 처음</button>
@@ -1121,6 +1208,7 @@
   <span class="bpm needs"><button class="btn" type="button" id="bpmDn" aria-label="5 느리게">−</button><button class="btn" type="button" id="bpmNow" aria-haspopup="dialog"><b></b><span>BPM</span></button><button class="btn" type="button" id="bpmUp" aria-label="5 빠르게">+</button></span>
   <button class="btn needs scored" type="button" id="gdBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM15.5 8.5a5 5 0 0 1 0 7v-7zM17.5 5.5a8.5 8.5 0 0 1 0 13v-2a7 7 0 0 0 0-9z" /></svg>시범 연주</button>
   <button class="btn needs scored" type="button" id="fgBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 17.2V20h2.8L17 9.8 14.2 7zM19.4 7.4a1 1 0 0 0 0-1.4L18 4.6a1 1 0 0 0-1.4 0L15.2 6 18 8.8z" /></svg>손번호</button>
+  <button class="btn needs scored" type="button" id="gigBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 2h10l5 5v15H5zM7 4v16h11V8h-4V4zM9 11h7v1.800H9zM9 15h7v1.800H9z" /></svg>합주 보기</button>
   <button class="btn" type="button" id="openSet" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2h3.4l.5 2.6 1.7.7 2.2-1.5 2.4 2.4-1.5 2.2.7 1.7 2.6.5v3.4l-2.6.5-.7 1.7 1.5 2.2-2.4 2.4-2.2-1.5-1.7.7-.5 2.6h-3.4l-.5-2.6-1.7-.7-2.2 1.5-2.4-2.4L5 16.200l-.7-1.700-2.600-.5v-3.400l2.600-.5.7-1.700-1.500-2.200 2.400-2.400 2.200 1.500 1.700-.7zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z" /></svg>설정</button>
 </div>
 <div class="dock pad" id="pad" hidden>
@@ -1130,6 +1218,15 @@
   <button class="btn" type="button" data-f="0">지우기</button>
   <button class="btn" type="button" data-f="next" aria-label="다음 음">▶</button>
   <button class="btn done" type="button" data-f="done">끝내기</button>
+</div>
+
+<div class="gigbar" id="gigBar" hidden>
+  <button class="btn" type="button" id="gigOut">끝내기</button>
+  <select id="gigSec" aria-label="부분으로 가기"></select>
+  <span class="sizes"><button class="btn" type="button" id="gigMinus" aria-label="악보 작게">가−</button><button class="btn" type="button" id="gigPlus" aria-label="악보 크게">가+</button></span>
+  <button class="btn turn" type="button" id="gigPrev" aria-label="앞 장">◀</button>
+  <b id="gigNo"></b>
+  <button class="btn turn" type="button" id="gigNext" aria-label="다음 장">▶</button>
 </div>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -1997,7 +2094,7 @@
       } catch (e) {}
     }
     document.addEventListener("visibilitychange", () => {
-      if (document.visibilityState === "visible" && phase !== "idle") keepAwake();
+      if (document.visibilityState === "visible" && (gig || phase !== "idle")) keepAwake();
     });
 
     au.addEventListener("ended", () => {
@@ -2195,10 +2292,11 @@
           }
         }
       }
-      const t = pos();
+      let t = pos();
       if (phase === "play") {
         if (loop && t >= loop.b - 0.012) {
           loopEnded();
+          t = pos(); // 되돌아간 자리. 그대로 두면 구간 다음 마디를 한 번 읽어 악보가 넘어간다
         } else if (clickOn && ctx && !au.paused) {
           let k = Math.ceil(pOf(t) - 1e-6);
           if (lastK != null && k <= lastK) k = lastK + 1;
@@ -2214,7 +2312,7 @@
       }
       guideTick(t);
       drawFrame(t);
-      const bi = barIdx(t + 0.01);
+      const bi = barIdx(loop && t < loop.b ? Math.min(t + 0.01, loop.b - 0.005) : t + 0.01);
       const barTxt = barNo(bi);
       if ($("nowBar").textContent !== barTxt) $("nowBar").textContent = barTxt;
       const rb = cur.bars && cur.bars[bi] && cur.bars[bi].rest;
@@ -2883,6 +2981,7 @@
         saveSt();
         for (const [j, e] of P.exp.entries()) if (e.g && !e.k && P.done && !e.x) paintNote(e.id, "miss", j);
         showResult(R);
+        sys.forEach((b, r) => drawStars(r));
         mapKey = "";
         renderGame();
       } else if (st.lag == null) $("result").innerHTML = '<span class="hint">소리 지연을 아직 못 쟀어요. 같은 구간을 두세 마디 넘게 이어서 쳐 봐요.</span>';
@@ -2933,6 +3032,8 @@
     let sys = [];
     let hold = 0; // 손으로 넘긴 뒤 잠깐은 따라가지 않는다
     let seer = null;
+    let goal = { y: 0, until: 0 };
+    let gig = false;
     const stage = $("stage");
     const rowOf = (bi) => (cur.rows ? cur.rows.findIndex(([a, b]) => bi >= a && bi <= b) : -1);
     function paintNote(id, c) {
@@ -2963,6 +3064,7 @@
         if (el) el.classList.add(c);
       }
       drawFg(r);
+      drawStars(r);
       filled++;
     }
     function renderScoreInit() {
@@ -3003,8 +3105,110 @@
       });
       sizeScore();
     }
+    // ---------- 합주 보기 ----------
+    // 소리도 채점도 없이 악보만 한 장씩. 피아노를 연결하지 않아도 된다. 오른쪽을 누르거나 밀면 다음 장, 왼쪽은 앞 장.
+    let pages = [];
+    let pageNow = 0;
+    const ratio = (r) => {
+      const v = cur.svgs[r].match(/viewBox="0 0 (\S+) (\S+)"/);
+      return v[2] / v[1];
+    };
+    function gigLayout(keep) {
+      const cs = getComputedStyle(stage);
+      const H = stage.clientHeight - parseFloat(cs.paddingTop);
+      const W = stage.clientWidth;
+      const fit = Math.max(1, Math.floor(H / ((W - 16) * 0.345)));
+      const n = Math.max(fit, Math.min(8, Math.max(2, fit) + (st.gz || 0))); // 눕히면 한 줄만 들어가 너무 자주 넘기게 되니 두 줄부터
+      st.gz = n - Math.max(2, fit);
+      const w = Math.min(W, Math.floor(H / n / 0.363) + 16);
+      $("score").style.maxWidth = w + "px";
+      pages = [];
+      let used = 1e9;
+      cur.rows.forEach((_, r) => {
+        const h = Math.ceil((w - 16) * ratio(r));
+        if (used + h > H) {
+          pages.push([]);
+          used = 0;
+        }
+        pages[pages.length - 1].push(r);
+        used += h;
+      });
+      $("gigMinus").disabled = n >= 8;
+      $("gigPlus").disabled = n <= fit;
+      gigShow(pages.findIndex((p) => p.includes(keep)));
+    }
+    function gigShow(k, sec) {
+      pageNow = Math.max(0, Math.min(pages.length - 1, k));
+      const on = pages[pageNow];
+      sys.forEach((b, r) => (b.hidden = !on.includes(r)));
+      for (const r of on) {
+        fillRow(r);
+        drawFg(r);
+        drawStars(r);
+      }
+      stage.scrollTop = 0;
+      $("gigNo").textContent = pageNow + 1 + " / " + pages.length;
+      $("gigPrev").disabled = pageNow === 0;
+      $("gigNext").disabled = pageNow === pages.length - 1;
+      let a = sec;
+      if (a == null) for (let i = 0; i <= cur.rows[on[0]][0]; i++) if (cur.bars[i].sec) a = i;
+      $("gigSec").value = String(a);
+    }
+    function gigMode(on) {
+      if (!cur || !cur.svgs) return;
+      stop();
+      closeAll();
+      const at = on ? Math.max(0, rowNow) : pages[pageNow][0];
+      gig = on;
+      document.body.classList.toggle("gig", on);
+      $("gigBar").hidden = !on;
+      if (on) {
+        keepAwake();
+        $("gigSec").textContent = "";
+        cur.bars.forEach((b, i) => b.sec && $("gigSec").append(new Option(b.no + " " + b.sec, i)));
+        gigLayout(at);
+        return;
+      }
+      saveSt();
+      sys.forEach((b, r) => {
+        b.hidden = false;
+        drawFg(r);
+        drawStars(r);
+      });
+      // 보던 줄에서 이어 연습한다
+      const t = Math.max(0, barStart(cur.rows[at][0]));
+      if (!loop || (t >= loop.a - 0.05 && t < loop.b)) seek(t);
+      sizeScore();
+    }
+    $("gigBtn").addEventListener("click", () => gigMode(true));
+    $("gigOut").addEventListener("click", () => gigMode(false));
+    $("gigPrev").addEventListener("click", () => gigShow(pageNow - 1));
+    $("gigNext").addEventListener("click", () => gigShow(pageNow + 1));
+    $("gigSec").addEventListener("change", (e) => {
+      const r = rowOf(+e.target.value);
+      gigShow(pages.findIndex((p) => p.includes(r)), +e.target.value);
+      e.target.blur();
+    });
+    for (const [id, d] of [["gigMinus", 1], ["gigPlus", -1]])
+      $(id).addEventListener("click", () => {
+        st.gz = (st.gz || 0) + d;
+        gigLayout(pages[pageNow][0]);
+        saveSt();
+      });
+    let down = null;
+    stage.addEventListener("pointerdown", (e) => (down = gig && e.isPrimary ? { x: e.clientX, y: e.clientY } : null));
+    stage.addEventListener("pointerup", (e) => {
+      if (!down || !gig || !e.isPrimary) return;
+      const dx = e.clientX - down.x;
+      const dy = e.clientY - down.y;
+      down = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) gigShow(pageNow + (dx < 0 ? 1 : -1));
+      else if (Math.hypot(dx, dy) < 24) gigShow(pageNow + (e.clientX < innerWidth * 0.3 ? -1 : 1));
+    });
+
     // 고른 줄 수가 한 화면에 들어오게 악보 폭을 정한다. 세로 화면처럼 폭이 먼저 차면 화면 폭 그대로 둔다
     function sizeScore() {
+      if (gig) return gigLayout(pages[pageNow][0]);
       const n = st.zoom || 2;
       $("score").style.maxWidth = n === 1 ? "" : Math.max(320, Math.round((stage.clientHeight / n - 16) / 0.35)) + "px";
       hereKey = rngKey = "";
@@ -3025,9 +3229,10 @@
     }
     // 칠 줄과 그다음 줄이 다 보이면 그대로 두고, 아니면 칠 줄을 맨 위로 넘긴다. 반복 구간이 한 화면에 들어오면 구간째 붙박는다
     function follow(r, force) {
-      if (!force && performance.now() < hold) return;
+      if (gig || (!force && performance.now() < hold)) return;
       const H = stage.clientHeight;
-      const y = stage.scrollTop;
+      // 아직 미끄러지는 중이면 멈출 자리를 기준으로 본다
+      const y = performance.now() < goal.until ? goal.y : stage.scrollTop;
       const top = (k) => sys[k].offsetTop;
       const bot = (k) => sys[k].offsetTop + sys[k].offsetHeight;
       let a = r;
@@ -3042,9 +3247,17 @@
       }
       if (bot(b) - top(a) > H) b = a;
       if (top(a) >= y - 6 && bot(b) <= y + H + 6) return;
-      stage.scrollTo({ top: Math.max(0, top(a) - 4), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      goal = { y: Math.max(0, top(a) - 4), until: performance.now() + 900 };
+      stage.scrollTo({ top: goal.y, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     }
-    for (const ev of ["wheel", "touchmove"]) stage.addEventListener(ev, () => (hold = performance.now() + 5000), { passive: true });
+    for (const ev of ["wheel", "touchmove"]) stage.addEventListener(
+        ev,
+        () => {
+          hold = performance.now() + 5000;
+          goal.until = 0;
+        },
+        { passive: true },
+      );
     function mark(box, cls, l, w) {
       let h = box.querySelector("." + cls.split(" ")[0]);
       if (!h) h = box.appendChild(document.createElement("div"));
@@ -3053,7 +3266,7 @@
       h.style.width = w + "px";
     }
     function updateScore(bi) {
-      if (!cur.svgs || rowsOf !== cur) return;
+      if (gig || !cur.svgs || rowsOf !== cur) return;
       const i = Math.max(0, Math.min(cur.bars.length - 1, bi));
       const r = rowOf(i);
       if (r !== rowNow) {
@@ -3115,6 +3328,7 @@
     let popBar = 0;
     stage.addEventListener("scroll", () => ($("pop").hidden = true), { passive: true });
     stage.addEventListener("click", (e) => {
+      if (gig) return;
       const box = e.target.closest(".sys");
       if (!box || !box.dataset.on) return void ($("pop").hidden = true);
       const r = +box.dataset.r;
@@ -3129,6 +3343,9 @@
       }
       const pop = $("pop");
       pop.querySelector("b").textContent = barNo(popBar) + "마디";
+      const sb = pop.querySelector("[data-p=star]");
+      sb.hidden = !cur.notes;
+      sb.textContent = starred(barNo(popBar)) ? "별표 떼기" : "★ 별표";
       pop.hidden = false;
       const w = pop.offsetWidth;
       pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX - w / 2)) + "px";
@@ -3138,6 +3355,15 @@
       const c = e.target.closest("[data-p]");
       if (!c) return;
       $("pop").hidden = true;
+      if (c.dataset.p === "star") {
+        const no = barNo(popBar);
+        (fg[cur.id] = fg[cur.id] || {})["star:" + no] = [starred(no) ? 2 : 1, Date.now()];
+        LS.set("play.fg", fg);
+        drawStars(rowOf(popBar));
+        clearTimeout(fgTimer);
+        fgTimer = setTimeout(syncFg, 6000);
+        return;
+      }
       cqOff();
       ensureCtx();
       const a = Math.max(0, barStart(popBar));
@@ -3322,14 +3548,34 @@
         let last = -1e9;
         for (const n of ns.filter(fgGet).sort((a, b) => b[1] - a[1])) {
           const c = el(n).querySelector(".notehead").getBBox();
-          const at = beside ? { x: left - 110, y: c.y + c.height / 2 + 90 } : { x: c.x + c.width / 2, y: c.y + c.height + 310 };
+          const at = beside ? { x: left - 110, y: c.y + c.height / 2 + 90 } : { x: c.x + c.width / 2, y: c.y + c.height + (gig ? 380 : 310) };
           // 3도로 붙은 화음에서 숫자끼리 겹치지 않게 벌린다
-          if (beside) last = at.y = Math.max(at.y, last + 215);
+          if (beside) last = at.y = Math.max(at.y + (gig ? 20 : 0), last + (gig ? 265 : 215));
           const t = svgEl("text", { class: beside ? "fg side" : "fg", ...at });
           t.textContent = fgGet(n);
           layer.append(t);
         }
       }
+    }
+    // 별표: 요즘 자주 틀리는 마디에 저절로 붙고, 마디를 눌러 직접 붙이거나 뗄 수 있다("star:마디" 1 붙임, 2 뗌)
+    function starred(no) {
+      const by = ((fg[cur.id] || {})["star:" + no] || [0])[0];
+      if (by) return by === 1;
+      const v = barAcc(no);
+      return v != null && v < 0.75;
+    }
+    function drawStars(r) {
+      const box = sys[r];
+      if (!box || !box.dataset.on || !cur.notes) return;
+      const layer = box.querySelector("g.page-margin") || box.querySelector("svg svg");
+      for (const e of box.querySelectorAll(".star")) e.remove();
+      box.querySelectorAll("g.measure").forEach((m, k) => {
+        if (!starred(barNo(cur.rows[r][0] + k))) return;
+        const q = m.querySelector("g.staff > path").getBBox();
+        const t = svgEl("text", { class: "star", x: q.x + q.width - 30, y: q.y - 130 });
+        t.textContent = "★";
+        layer.append(t);
+      });
     }
     const fgRow = (i) => rowOf(barIdxP(cur.notes[i][0]));
     const HAND = { R: "오른손", L: "왼손", B: "아랫줄" };
@@ -3405,7 +3651,11 @@
         if (!same(all, live)) {
           fg[s.id] = all;
           LS.set("play.fg", fg);
-          if (cur === s) sys.forEach((b, r) => drawFg(r));
+          if (cur === s)
+            sys.forEach((b, r) => {
+              drawFg(r);
+              drawStars(r);
+            });
         }
       } catch (e) {
         // 못 맞춘 것은 이 기기에 남아 있고, 다음에 열거나 적을 때 다시 맞춘다
@@ -3423,6 +3673,15 @@
     });
     addEventListener("keydown", (e) => {
       if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+      if (gig) {
+        // 블루투스 페이지 넘김 페달은 방향키나 PageUp·PageDown 을 보낸다
+        const d = /^(ArrowRight|ArrowDown|PageDown| |Enter)$/.test(e.key) ? 1 : /^(ArrowLeft|ArrowUp|PageUp)$/.test(e.key) ? -1 : 0;
+        if (d && e.target.tagName !== "SELECT") {
+          e.preventDefault();
+          gigShow(pageNow + d);
+        } else if (e.key === "Escape") gigMode(false);
+        return;
+      }
       if (e.key === "Escape") closeAll();
       else if (fgOn && /^[0-5]$/.test(e.key)) fgSet(+e.key);
       else if (fgOn && /^Arrow(Left|Right)$/.test(e.key)) fgStep(e.key === "ArrowRight" ? 1 : -1);
