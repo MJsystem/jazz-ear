@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스케일 드릴</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1c1613">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="귀와 손">
+<link rel="stylesheet" href="course.css">
+<style>
+.node em{font-style:normal;font-weight:700;font-size:24px}
+.stp{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.stp button{min-height:44px;padding:0 14px;font-size:15px}
+.stp .f{color:var(--ok);font-weight:700}
+.stp .c{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+#ask{color:#f3eee8;font-weight:700;min-height:1.6em}
+#track{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));max-width:640px;gap:5px;margin:14px 0 6px}
+#track .dn{grid-column-start:1}
+#track span{text-align:center;padding:6px 4px;border-radius:10px;background:#2c2420;border:3px solid transparent;font-size:clamp(18px,3.4vw,28px);font-weight:700;line-height:1.2;color:#cfc5bb}
+#track small{display:block;font-size:13px;font-weight:400}
+#track .now{background:#f3eee8;color:#1c1613;border-color:#e0a83a}
+#track .ok{background:#1f5c3f;color:#d9f5e6}
+#track .bad{background:#6b2620;color:#ffd9d2}
+.kb text{font:700 11px "IBM Plex Sans KR",system-ui,sans-serif;text-anchor:middle;pointer-events:none;fill:#1c1613}
+.kb text.bt{fill:#f3eee8}
+.how{list-style:none;counter-reset:h;margin:20px 0;padding:0;max-width:34em}
+.how li{counter-increment:h;position:relative;padding:10px 0 10px 52px;font-size:20px;margin:0}
+.how li::before{content:counter(h);position:absolute;left:0;top:7px;width:36px;height:36px;border-radius:50%;background:#3d322d;display:grid;place-items:center;font-weight:700}
+.warn{border:1px solid #e0a83a;border-radius:12px;padding:10px 14px;max-width:56ch}
+</style>
+</head>
+<body>
+<main id="home">
+<nav class="top"><a href="./">귀와 손</a><a href="ear.html">청음 코스</a><a href="course.html">코드 코스</a><a href="scale.html" aria-current="page">스케일 드릴</a><a href="play.html">반주 연습</a><a href="quiz.html">자유 퀴즈</a><a href="drill.html">자유 드릴</a><a href="voicing.html">보이싱</a></nav>
+<section class="band case"><div class="in">
+  <div class="row midi" data-midi><i></i><span></span><button>MIDI 건반 연결</button></div>
+  <div class="today">
+    <div><h1 id="tt"></h1><p id="tp"></p><div class="row"><button class="go" id="start">시작</button></div></div>
+    <div class="nums"><div>연속<b id="stk"></b></div><div>외운 스케일<b id="mst"></b></div></div>
+  </div>
+</div></section>
+<section class="band"><div class="in" id="path"></div></section>
+<section class="band line stats"><div class="in">
+  <h2>어디까지 익혔나</h2>
+  <p style="max-width:70ch;color:var(--mut);margin-top:0">점은 안 보고 치기를 통과한 <b>날</b>의 수예요. 서로 다른 날 세 번 통과하면 외운 걸로 쳐요.</p>
+  <div id="mem"></div>
+</div></section>
+<section class="band line why"><div class="in">
+  <h2>알아 두면 좋은 것</h2>
+  <ul>
+    <li><b>통과 기준:</b> 안 보고 칠 때 왼손과 오른손이 각각 한 번 이하로 틀리면 통과예요. 더 틀린 손은 한 번 더 쳐요.</li>
+    <li><b>순서:</b> 옆 키로 갈 때마다 ♯이나 ♭이 하나씩만 늘어요. 순서대로 해도 되고, 지금 치는 곡의 키부터 해도 돼요.</li>
+    <li><b>손가락은 스스로 봐야 해요.</b> 앱은 어떤 음을 언제 쳤는지만 알고, 어느 손가락으로 쳤는지는 몰라요. 선생님이 알려 준 번호가 다르면 선생님 번호를 따르세요.</li>
+    <li><b>빠르기보다 고르게.</b> 피아노를 연결하면 유난히 느려진 곳을 알려 줘요. 보통 엄지를 넘기는 자리예요.</li>
+  </ul>
+</div></section>
+</main>
+
+<main id="play" class="case" hidden><div class="band"><div class="in">
+  <div class="row" style="flex-wrap:nowrap"><button id="quit" aria-label="그만하기">✕</button><div class="pbar" role="progressbar" aria-label="진행"><i id="pb"></i></div><span id="cnt"></span></div>
+  <div class="ask" id="ask"></div>
+  <div id="howto" hidden><ol class="how">
+    <li>화면에 켜진 건반을 <b>하나씩</b> 눌러요. 올라갔다가 다시 내려와요.</li>
+    <li>건반에 적힌 숫자는 <b>손가락 번호</b>예요. 엄지가 1, 새끼손가락이 5예요.</li>
+    <li>틀리면 맞는 건반을 알려 줘요. 멈추지 말고 거기서 이어 치면 돼요.</li>
+  </ol><button class="go" id="hgo">해 볼게요</button></div>
+  <div id="qa">
+    <div class="sub" id="sub" style="min-height:0"></div>
+    <div id="track"></div>
+    <div class="msg" id="msg" role="status" style="min-height:52px;margin:8px 0"></div>
+    <svg class="kb" id="kb" role="img" aria-label="건반"></svg>
+    <div class="row" style="margin-top:16px"><button class="go" id="nx" hidden>다음</button><button id="demo">들어 보기</button><button id="hint">건반 보여 주기</button><button id="redo">처음부터</button></div>
+  </div>
+</div></div></main>
+
+<main id="end" class="case" style="min-height:100dvh" hidden><div class="band"><div class="in">
+  <h1 id="eh"></h1><p id="ep" style="color:#cfc5bb;max-width:56ch"></p>
+  <ul id="el"></ul>
+  <p class="warn" id="ew" hidden>이 기기는 기록 보내기가 꺼져 있어요. 기록은 여기 남아 있고, 스케일 드릴 화면 아래 「기록 자동으로 보내기」에 열쇠를 넣으면 한꺼번에 가요.</p>
+  <div class="row"><button class="go" id="again"></button><button id="back">처음 화면으로</button></div>
+</div></div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const LET='CDEFGAB',NAT=[0,2,4,5,7,9,11],OFF=[0,2,4,5,7,9,11],isB=m=>[1,3,6,8,10].includes(((m%12)+12)%12);
+const pcOf=n=>(NAT[LET.indexOf(n[0])]+(n[1]==='♯'?1:n[1]==='♭'?-1:0)+12)%12;
+const spell=(k,d)=>{const li=(LET.indexOf(k[0])+d)%7;let x=((pcOf(k)+OFF[d]-NAT[li])%12+12)%12;if(x>6)x-=12;return LET[li]+(x===1?'♯':x===-1?'♭':'')};
+/* 손가락 번호. r 과 l 은 한 옥타브, r2 와 l2 는 두 옥타브를 올라갈 때. 내려올 때는 거꾸로다 */
+const RC=['12312345','123123412312345'],LC=['54321321','543213214321321'],LB=['32143213','321432132143213'];
+const KEYS=[
+  ['C',RC,LC],['G',RC,LC],['D',RC,LC],['A',RC,LC],['E',RC,LC],['B',RC,['43214321','432143213214321']],
+  ['F',['12341234','123412312341234'],LC],['B♭',['21231234','212312341231234'],LB],['E♭',['31234123','312341231234123'],LB],
+  ['A♭',['34123123','341231234123123'],LB],['D♭',['23123412','231234123123412'],LB],['G♭',['23412312','234123123412312'],['43213214','432132143213214']]
+].map(([k,r,l],i)=>{const n=OFF.map((_,d)=>spell(k,d)),acc=[...(k[1]==='♭'||k==='F'?'BEADGCF':'FCGDAEB')].map(l=>n.find(x=>x[0]===l)).filter(x=>x[1]);return{k,i,r,l,n,acc,sig:acc.length?`${acc[0][1]} ${acc.length}개: ${acc.join(' ')}`:'흰건반만'}});
+const STEP=['보고 치기','안 보고 치기','두 옥타브','양손','양손 두 옥타브'];
+const SP=['건반과 손가락 번호를 보며 한 손씩 두 번 쳐요.','이름만 보고 한 손씩 쳐요. 막히면 건반을 볼 수 있어요.','한 손씩, 한 번은 보고 한 번은 안 보고 쳐요.','두 손을 같이, 두 번은 보고 한 번은 안 보고 쳐요.','두 손으로 두 옥타브를 쳐요.'];
+const PLAN=[[['r',1,0],['r',1,0],['l',1,0],['l',1,0]],[['r',1,1],['l',1,1]],[['r',2,0],['r',2,1],['l',2,0],['l',2,1]],[['b',1,0],['b',1,0],['b',1,1]],[['b',2,0],['b',2,0],['b',2,1]]];
+const HAND={r:'오른손',l:'왼손',b:'양손'};
+const SONG={D:'지금 연습하는 Second Run 의 키'};
+/* 올라갔다 내려오는 순서. 걸음마다 누를 음 [{m,f,h}] 과 이름 */
+function seq(K,hand,oc){
+  const N=oc*7+1,up=[];
+  for(let i=0;i<N;i++){const s=pcOf(K.k)+12*Math.floor(i/7)+OFF[i%7],a=[];
+    if(hand!=='r')a.push({m:48+s,f:+K.l[oc-1][i],h:'l'});
+    if(hand!=='l')a.push({m:(hand==='b'?60:60)+s,f:+K.r[oc-1][i],h:'r'});
+    up.push({n:K.n[i%7],a,i})}
+  return[...up,...up.slice(0,-1).reverse()];
+}
+
+/* 기록 */
+const DAY=864e5,two=n=>String(n).padStart(2,'0'),ymd=t=>{const d=new Date(t);return d.getFullYear()+'-'+two(d.getMonth()+1)+'-'+two(d.getDate())};
+const NEW=()=>({k:{},day:{},how:0});let st;
+try{st={...NEW(),...JSON.parse(localStorage.getItem('scale.st')||'null')}}catch(e){st=NEW()}
+const save=()=>{try{localStorage.setItem('scale.st',JSON.stringify(st))}catch(e){}};
+const R0=K=>st.k[K.k]||{s:[0,0,0,0,0],days:[],last:0};
+const streak=()=>{let n=0,t=Date.now();if(!st.day[ymd(t)])t-=DAY;while(st.day[ymd(t)]){n++;t-=DAY}return n};
+/* 통과한 날이 쌓일수록 뜸하게 다시 낸다 */
+const due=K=>{const r=R0(K),d=r.days.length;return d>0&&ymd(Date.now())!==r.days.at(-1)&&Date.now()-r.last>[.5,2.5,6.5,13.5][Math.min(d,4)-1]*DAY};
+const mineSt=K=>R0(K).s.findIndex((x,i)=>!x&&(i<3||midiOn));
+function nextUp(){
+  const rv=KEYS.find(due);if(rv)return{K:rv,s:1,rev:1};
+  if(!Object.keys(st.k).length)return{K:KEYS[2],s:0};
+  const go=KEYS.find(K=>st.k[K.k]&&!R0(K).s[1])||KEYS.find(K=>!R0(K).s[1]);if(go)return{K:go,s:R0(go).s[0]?1:0};
+  const x=KEYS.find(K=>mineSt(K)>=0);return x?{K:x,s:mineSt(x)}:{K:KEYS[Math.floor(Math.random()*12)],s:1,rev:1};
+}
+
+/* 소리 */
+let ac,out,live=[],timers=[];
+function tone(m,at=0,dur=.6){
+  if(!ac){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}ac=new(window.AudioContext||window.webkitAudioContext)();out=ac.createGain();out.gain.value=.5;const c=ac.createDynamicsCompressor();out.connect(c);c.connect(ac.destination)}
+  if(ac.state==='suspended')ac.resume();
+  const t=ac.currentTime+.03+at,f=440*2**((m-69)/12),c=ac.createOscillator(),d=ac.createOscillator(),g=ac.createGain(),a=ac.createGain();
+  c.frequency.value=f;d.frequency.value=f;g.gain.setValueAtTime(f*1.2,t);g.gain.exponentialRampToValueAtTime(f*.08+.01,t+.8);
+  a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(.24,t+.006);a.gain.setTargetAtTime(.07,t+.01,.4);a.gain.setTargetAtTime(.0001,t+dur,.1);
+  d.connect(g);g.connect(c.frequency);c.connect(a);a.connect(out);for(const o of[c,d]){o.start(t);o.stop(t+dur+.7);live.push(o)}
+}
+const hush=()=>{for(const o of live)try{o.stop()}catch(e){}live=[];timers.forEach(clearTimeout);timers=[]};
+
+/* 건반 */
+let lo=60,hi=83;
+function keys(x){
+  const all=x.q.flatMap(s=>s.a.map(n=>n.m));lo=Math.floor(Math.min(...all)/12)*12;hi=Math.max(lo+23,Math.ceil((Math.max(...all)+1)/12)*12-1);
+  let w=0,ws='',bs='',pos={};
+  for(let m=lo;m<=hi;m++)if(!isB(m)){ws+=`<rect class="k w" data-m="${m}" x="${w*20}" y="0" width="20" height="100" rx="2"/>`;pos[m]=[w*20+10,92];w++}else{bs+=`<rect class="k b" data-m="${m}" x="${w*20-6}" y="0" width="12" height="62" rx="1.5"/>`;pos[m]=[w*20,54]}
+  const f={};for(const s of x.q)for(const n of s.a)f[n.m]=n.f;
+  $('kb').setAttribute('viewBox',`0 0 ${w*20} 102`);
+  $('kb').innerHTML=ws+bs+Object.entries(f).map(([m,v])=>`<text data-t="${m}" class="${isB(+m)?'bt':''}" x="${pos[m][0]}" y="${pos[m][1]}">${v}</text>`).join('');
+}
+function draw(){
+  const x=R&&R.x;if(!x)return;const see=!x.blind||x.peek,cur=x.over?null:x.q[x.at],nowOn=x.lit||(see||x.help?cur?cur.a.filter(n=>!x.got.has(n.m)).map(n=>n.m):[]:[]);
+  for(const r of $('kb').querySelectorAll('rect')){const m=+r.dataset.m;r.classList.toggle('ans',nowOn.includes(m));r.classList.toggle('on',x.wrong===m)}
+  for(const t of $('kb').querySelectorAll('text')){const m=+t.dataset.t;t.style.display=see||nowOn.includes(m)?'':'none';t.style.fill=nowOn.includes(m)?'#1c1613':''}
+  $('track').innerHTML=x.q.map((s,i)=>{const show=see||i<x.at||x.over||(x.help&&i===x.at);
+    return`<span class="${i===(x.q.length+1)/2?'dn ':''}${i<x.at||x.over?(x.miss.has(i)?'bad':'ok'):i===x.at?'now':''}">${show?s.n:i===x.at?'?':'·'}${see||x.over||(x.help&&i===x.at)?`<small>${s.a.map(n=>(x.hand==='b'?(n.h==='l'?'왼':'오'):'')+n.f).join(' ')}</small>`:''}</span>`}).join('');
+  if(cur&&!x.lit)$('ask').textContent=see||x.help?cur.a.map(n=>`${HAND[n.h]} ${n.f}번`).join(', ')+` 손가락으로 ${cur.n}`:x.at===0?`${R.K.k} 부터 올라갔다가 내려와요`:x.at<x.q.length/2?'올라가는 중':'내려오는 중';
+}
+
+/* 치기 */
+let R=null,nextT=0;
+const VIEW=v=>{for(const x of['home','play','end'])$(x).hidden=x!==v;scrollTo(0,0)};
+function begin(K,s,rev){hush();clearTimeout(nextT);R={K,s,rev,q:PLAN[s].map(a=>[...a]),at:-1,res:[],id:`${K.k}-${s+1}`};VIEW('play');if(!st.how){$('ask').textContent='이렇게 해요';$('howto').hidden=false;$('qa').hidden=true}else round()}
+$('hgo').onclick=()=>{st.how=1;save();round()};
+function round(){
+  clearTimeout(nextT);hush();$('howto').hidden=true;$('qa').hidden=false;R.at++;if(R.at>=R.q.length)return finish();fresh();
+}
+function fresh(){
+  hush();clearTimeout(nextT);const[hand,oc,blind]=R.q[R.at],q=seq(R.K,hand,oc);
+  R.x={hand,oc,blind,q,at:0,got:new Set(),miss:new Map(),t:[],sh:null,over:false,peek:false,help:false,wrong:null,bad:[]};
+  $('pb').style.width=100*R.at/R.q.length+'%';$('cnt').textContent=`${R.at}/${R.q.length}`;
+  $('sub').innerHTML=`<b>${R.K.k} 메이저 · ${HAND[hand]}${oc===2?' · 두 옥타브':''}</b> ${blind?'안 보고':'보면서'} 쳐요. ${R.K.sig}`;
+  $('msg').textContent='';$('msg').className='msg';$('nx').hidden=true;$('hint').hidden=!blind;$('demo').hidden=false;
+  keys(R.x);draw();
+}
+function hit(n){
+  const x=R&&R.x;if(!x||x.over||x.lit||!$('howto').hidden)return;
+  const cur=x.q[x.at],left=cur.a.filter(a=>!x.got.has(a.m));
+  /* 첫 음은 어느 옥타브에서 시작해도 된다. 거기에 맞춰 나머지를 옮겨 듣는다 */
+  let hitN=null;
+  if(x.at===0){hitN=x.hand==='b'?(((n-left[0].m)%12+12)%12===0&&!x.raw?.includes(n)?left[0]:null):((n-left[0].m)%12===0?left[0]:null);
+    if(hitN){x.raw=[...(x.raw||[]),n];if(!x.got.size||x.hand!=='b')x.sh={};if(x.raw.length===cur.a.length){const s=[...x.raw].sort((a,b)=>a-b);cur.a.forEach((a,i)=>x.sh[a.h]=s[i]-a.m)}}}
+  else hitN=left.find(a=>a.m+x.sh[a.h]===n);
+  if(!hitN){
+    /* 화면에 보일 자리로 옮긴다 */
+    const sh=x.sh&&x.sh[x.hand==='b'?'r':x.hand]||0,m=n-sh;x.wrong=m>=lo&&m<=hi?m:null;
+    if(!x.miss.has(x.at)){x.miss.set(x.at,1);x.bad.push([x.at,n-(left[0].m+(x.sh?.[left[0].h]||0))])}
+    x.help=true;const same=x.sh&&left.some(a=>((n-a.m)%12+12)%12===0);
+    $('msg').className='msg bad';$('msg').textContent=same?`음은 맞는데(${cur.n}) 옥타브가 달라요. 방금 친 음 바로 옆에서 이어 쳐요.`:`여기서 칠 음은 ${cur.n}. ${left.map(a=>`${HAND[a.h]} ${a.f}번`).join(', ')} 손가락으로 이어서 쳐요.`;
+    draw();return;
+  }
+  x.got.add(hitN.m);x.wrong=null;
+  if(x.got.size===cur.a.length){x.t.push(performance.now());x.at++;x.got=new Set();x.help=false;$('msg').textContent='';if(x.at>=x.q.length){done();return}}
+  draw();
+}
+/* 바로 앞 음에서 넘어올 때 손을 넘기는 자리인지 */
+const cross=(x,i)=>x.q[i].a.some((n,j)=>{const p=x.q[i-1].a[j];return Math.abs(n.f-p.f)>1||(n.f===1&&p.f===2&&(n.h==='r')===(n.m>p.m))||(p.f===1&&n.f===2&&(n.h==='r')===(n.m<p.m))});
+function done(){
+  const x=R.x;x.over=true;draw();const g=x.t.slice(1).map((t,i)=>t-x.t[i]),md=[...g].sort((a,b)=>a-b)[Math.floor(g.length/2)],ms=x.t.at(-1)-x.t[0];
+  let sl=-1;if(midiOn)g.forEach((v,i)=>{if(!x.miss.has(i+1)&&v>md*1.6&&v>md+120&&(sl<0||v>g[sl]))sl=i});
+  const m=x.miss.size,ok=m<=1&&!x.peek;R.res.push({hand:x.hand,blind:x.blind,m,ok,ms,oc:x.oc});
+  window.earLog?.add({a:'scale',m:x.hand,n:R.K.k,oc:x.oc,bl:x.blind,pk:x.peek?1:0,w:x.bad,g:g.map(Math.round),ms:Math.round(ms),ok:ok?1:0,l:R.id,md:midiOn?1:0});
+  const say=m?`${m}번 틀렸어요.`:x.peek?'건반을 보고 끝까지 쳤어요.':'하나도 안 틀렸어요!';
+  let tip='';if(sl>=0){const i=sl+1;tip=` ${x.q[i-1].n} 에서 ${x.q[i].n} 로 갈 때 느려졌어요.${cross(x,i)?' 손을 넘기는 자리라 미리 준비해 두면 편해요.':''}`}else if(midiOn&&!m)tip=' 고르게 쳤어요.';
+  let more='';
+  /* 안 보고 치기에서 못 넘긴 손은 바로 한 번 더. 한 손에 세 번까지 */
+  if(x.blind&&!ok&&R.q.filter(q=>q[0]===x.hand&&q[1]===x.oc&&q[2]).length<3){R.q.splice(R.at+1,0,[x.hand,x.oc,1]);more=' 한 번 더 해 볼게요.'}
+  $('ask').textContent=ok?'좋아요':'끝까지 쳤어요';$('msg').className='msg '+(ok?'ok':'');$('msg').textContent=say+tip+more;
+  $('nx').hidden=false;$('hint').hidden=true;$('demo').hidden=true;
+  nextT=setTimeout(round,tip.length>20?5200:3200);
+}
+function finish(){
+  const r=R;R=null;hush();const t=ymd(Date.now()),k=st.k[r.K.k]||(st.k[r.K.k]={s:[0,0,0,0,0],days:[],last:0});
+  /* 손마다 마지막으로 안 보고 친 것이 통과인지 본다 */
+  const last={};for(const x of r.res)if(x.blind)last[x.hand]=x.ok;const pass=r.s===0||Object.values(last).every(Boolean);
+  if(pass){k.s[r.s]=1;if(r.s>0){k.last=Date.now();if(!k.days.includes(t))k.days=[...k.days,t].slice(-6)}}
+  st.day[t]=(st.day[t]||0)+1;save();window.earLog?.add({a:'scale',m:'lesson',l:r.id,ok:pass?1:0});window.earLog?.flush();
+  $('eh').textContent=pass?`${r.K.k} ${STEP[r.s]} ${r.s?'통과':'끝'}`:'조금만 더';
+  const d=k.days.length;
+  $('ep').textContent=!pass?'한 손이라도 두 번 넘게 틀리거나 건반을 보면 통과가 안 돼요. 보고 치기를 한 번 더 하고 다시 해 보세요.':r.s===0?'이제 안 보고 쳐 볼 차례예요.':d>=3?`서로 다른 날 ${d}번 통과했어요. 외운 스케일이에요.`:`오늘 것으로 ${d}일째예요. 다른 날 ${3-d}번 더 통과하면 외운 걸로 쳐요.`;
+  $('el').innerHTML=r.res.map(x=>`<li><span>${HAND[x.hand]}${x.oc===2?' 두 옥타브':''} · ${x.blind?'안 보고':'보고'}</span><b>${x.m?x.m+'번 틀림':'다 맞음'} · ${(x.ms/1000).toFixed(1)}초</b></li>`).join('');
+  $('ew').hidden=!window.earLog||earLog.on();
+  const n=pass?(r.s===0?{K:r.K,s:1}:nextUp()):{K:r.K,s:r.s===1?0:r.s};
+  $('again').textContent=`다음: ${n.K.k} ${STEP[n.s]}`;$('again').onclick=()=>begin(n.K,n.s,n.rev);VIEW('end');
+}
+$('nx').onclick=round;$('redo').onclick=()=>{if(!R)return;if(R.x.over){R.res.pop();const n=R.q[R.at+1],c=R.q[R.at];if(R.x.blind&&n&&n[0]===c[0]&&n[1]===c[1]&&n[2]&&R.q.length>PLAN[R.s].length)R.q.splice(R.at+1,1)}fresh()};
+$('hint').onclick=()=>{const x=R&&R.x;if(x&&!x.over){x.peek=true;$('hint').hidden=true;draw()}};
+$('demo').onclick=()=>{
+  const x=R&&R.x;if(!x||x.over)return;fresh();const y=R.x,see=!y.blind;y.lit=[];$('ask').textContent='들어 보세요';
+  y.q.forEach((s,i)=>{for(const n of s.a)tone(n.m,i*.42,.4);timers.push(setTimeout(()=>{y.lit=see?s.a.map(n=>n.m):[];draw()},i*420+30))});
+  timers.push(setTimeout(()=>{y.lit=null;draw()},y.q.length*420+300));
+};
+$('quit').onclick=()=>{R=null;clearTimeout(nextT);hush();home()};
+$('back').onclick=()=>home();
+$('kb').addEventListener('pointerdown',e=>{const r=e.target.closest('rect');if(!r||midiOn||!R)return;e.preventDefault();const m=+r.dataset.m;if(!R.x.lit&&!R.x.over)tone(m);hit(m)});
+
+/* MIDI. 한 번 허락했으면 열 때 알아서 잇는다 */
+let access=null,midiOn=false;
+const note=t=>{const d=document.querySelector('[data-midi]');d.classList.toggle('on',midiOn);d.querySelector('span').textContent=t;d.querySelector('button').hidden=midiOn};
+function bind(){
+  const ins=[...access.inputs.values()],was=midiOn;midiOn=ins.length>0;
+  for(const i of ins)i.onmidimessage=e=>{const[s,n,v]=e.data;if((s&0xf0)===0x90&&v>0)hit(n)};
+  note(midiOn?'연결됨: '+ins.map(i=>i.name).join(', '):'건반이 안 보여요. 앱의 블루투스 메뉴에서 FP-30X 를 고르고 다시 눌러요.');if(was!==midiOn&&!$('home').hidden)home();
+}
+async function link(auto){
+  if(!navigator.requestMIDIAccess){if(!auto)note('이 브라우저는 피아노를 못 읽어요. 아이패드의 Web MIDI Browser 앱에서 열거나 화면 건반으로 해요.');return}
+  try{access=await navigator.requestMIDIAccess();access.onstatechange=bind;bind();try{localStorage.setItem('midi.ok','1')}catch(e){}}catch(e){if(!auto)note('피아노 연결이 막혔어요. 화면 건반으로는 할 수 있어요.')}
+}
+document.querySelector('[data-midi] button').onclick=()=>link(false);
+
+/* 처음 화면 */
+const mastered=K=>R0(K).days.length>=3;
+function home(){
+  VIEW('home');const n=nextUp(),c=st.day[ymd(Date.now())]||0;
+  $('tt').textContent=`${n.K.k} 메이저 ${STEP[n.s]}`;
+  $('tp').textContent=(n.rev&&R0(n.K).days.length?'까먹기 전에 다시 칠 때예요. ':SONG[n.K.k]&&!R0(n.K).s[1]?SONG[n.K.k]+'예요. ':'')+SP[n.s]+(c?` 오늘 ${c}번 했어요.`:'');
+  $('start').onclick=()=>begin(n.K,n.s,n.rev);$('stk').textContent=streak()+'일';$('mst').textContent=KEYS.filter(mastered).length+'/12';
+  const row=K=>{const r=R0(K),me=n.K===K;return`<div class="unit ${r.s[1]?'done':me?'now':''}"><button class="node" data-k="${K.i}" data-s="${r.s[0]?1:0}" aria-label="${K.k} 메이저 시작"><em>${K.k}</em></button><div><b>${K.k} 메이저</b><span>${K.sig}${SONG[K.k]?' · '+SONG[K.k]:''}</span><div class="stp">${STEP.map((s,i)=>i<2||r.s[1]?`<button data-k="${K.i}" data-s="${i}" class="${me&&n.s===i?'c':r.s[i]?'f':''}" ${i>2&&!midiOn?'disabled':''}>${s}${r.s[i]?' ✓':''}</button>`:'').join('')}</div>${r.s[1]?(midiOn?'':'<span>양손은 피아노를 연결하면 할 수 있어요.</span>'):me?'<span>안 보고 치기를 통과하면 두 옥타브와 양손이 열려요.</span>':''}</div></div>`};
+  $('path').innerHTML=`<div class="ch"><h2>♯ 이 하나씩 늘어나는 키</h2><p>어느 키든 눌러서 바로 시작할 수 있어요.</p>${KEYS.slice(0,6).map(row).join('')}</div><div class="ch"><h2>♭ 이 하나씩 늘어나는 키</h2><p>F 에서 시작해요. 여기도 전부 메이저예요.</p>${KEYS.slice(6).map(row).join('')}</div>`;
+  $('mem').innerHTML='<div class="mem">'+KEYS.map(K=>{const d=Math.min(3,R0(K).days.length);return`<div><b>${K.k}</b><u role="img" aria-label="${d}/3일">${[0,1,2].map(i=>`<i class="${i<d?'f':''}"></i>`).join('')}</u></div>`}).join('')+'</div>';
+}
+$('path').onclick=e=>{const b=e.target.closest('button');if(b&&!b.disabled)begin(KEYS[+b.dataset.k],+b.dataset.s)};
+note('화면 건반으로도 되지만, 손에 익히려면 피아노를 연결하세요.');home();
+let ok1;try{ok1=localStorage.getItem('midi.ok')}catch(e){}if(ok1)link(true);
+}
+</script>
+<script src="log.js"></script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
+</body>
+</html>
