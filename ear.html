@@ -291,7 +291,7 @@ function hear(x,ref){
     its[0].on=()=>{view(0);askT(first?'도예요. 듣기만 하세요':`${KEYN[x.key]} 키를 귀에 익혀요. 듣기만 하세요`)};a.push(...its);
   }
   const own=x.ids.map(id=>itemOf(x,id));
-  own[0].on=()=>{paint(null,null,tn);view(withRef?1:0);x.ready=true;$('opts').classList.remove('wait');askT(x.k==='p'?'문제예요. 잘 들어요':'이 소리를 맞혀요')};
+  own[0].on=()=>{paint(null,null,tn);view(withRef?1:0);x.ready=true;x.t1??=performance.now();$('opts').classList.remove('wait');askT(x.k==='p'?'문제예요. 잘 들어요':'이 소리를 맞혀요')};
   if(!x.ready)view(-1);
   a.push(...own);const s=sound(a,x.tp);timers.push(setTimeout(()=>{if(!x.over)askT(QT[x.k])},s*1000));return s;
 }
@@ -323,7 +323,7 @@ function answer(id){
     x.ids.forEach((v,i)=>{const good=v===x.inp[i];record(v,good);const b=R.by[v]||(R.by[v]=[0,0]);b[1]++;if(good)b[0]++;else{const k=v+'>'+x.inp[i];st.conf[k]=(st.conf[k]||0)+1}});
     if(!R.test){const m=adapt(x.u,ok);if(m)R.moves.push([m,LAD[ladOf(x.u)].t])}
   }
-  window.earLog?.add({a:'ear',m:x.k,q:x.ids.map(val),in:x.inp.map(val),ok:ok?1:0,k:KEYN[x.key],lv:x.l,ms:Math.round(ms),p:x.plays,l:R.id,r:x.retry?1:0});
+  window.earLog?.add({a:'ear',m:x.k,q:x.ids.map(val),in:x.inp.map(val),ok:ok?1:0,k:KEYN[x.key],lv:x.l,ms:Math.round(ms),rt:x.t1?Math.round(performance.now()-x.t1):null,p:x.plays,l:R.id,r:x.retry?1:0});
   save();slots();
   for(const b of $('opts').children){if(x.k!=='p'){if(b.dataset.id===x.ids[0])b.classList.add('r');else if(b.dataset.id===id)b.classList.add('x')}}
   if(ok){
