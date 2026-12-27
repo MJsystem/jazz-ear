@@ -23,18 +23,25 @@ window.earLog = (() => {
     busy = true;
     try {
       for (const b of o.out.slice(0, 20)) {
-        const res = await fetch(API + b.id + ".json", {
+        const send = () => fetch(API + b.id + ".json", {
           method: "PUT", keepalive: !!hide,
           headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
           body: JSON.stringify({ message: "연습 기록 " + b.id, content: b64(JSON.stringify(b.body)) }),
         });
+        /* 맞는 열쇠도 잇달아 쓰면 잠깐 거절될 때가 있어 두 번 더 해 본다 */
+        let res = await send();
+        for (const wait of hide ? [] : [1500, 4000]) {
+          if (res.ok || res.status === 422 || res.status === 401) break;
+          await new Promise((r) => setTimeout(r, wait));
+          res = await send();
+        }
         /* 422 는 같은 이름이 이미 있다는 뜻이다. 지난번에 올라갔는데 답을 못 받은 묶음이다 */
         if (!res.ok && res.status !== 422) throw res.status;
         o = load(); o.out = o.out.filter((x) => x.id !== b.id); o.last = Date.now(); o.err = ""; store(o);
       }
     } catch (e) {
       o = load();
-      o.err = e === 401 ? "열쇠가 틀렸거나 기한이 지났어요. 새로 만들어 넣어요." : e === 403 || e === 404 ? "이 열쇠로는 기록 저장소에 쓸 수 없어요. 저장소와 Contents 쓰기 권한을 확인해요." : "지금은 못 보냈어요. 기록은 남아 있고, 다음에 다시 보내요.";
+      o.err = e === 401 ? "열쇠가 틀렸거나 기한이 지났어요. 새로 만들어 넣어요." : (e === 403 || e === 404) && o.last ? `저장소가 잠깐 받지 않았어요(${e}). 열쇠는 맞아요. 기록은 남아 있고, 다음에 다시 보내요.` : e === 403 || e === 404 ? "이 열쇠로는 기록 저장소에 쓸 수 없어요. 저장소와 Contents 쓰기 권한을 확인해요. (" + e + ")" : "지금은 못 보냈어요" + (e > 0 ? `(${e})` : "") + ". 기록은 남아 있고, 다음에 다시 보내요.";
       store(o);
     }
     busy = false; draw();
@@ -50,7 +57,8 @@ window.earLog = (() => {
     const o = load(), read = (k) => { try { return JSON.parse(get(k) || "null") } catch (e) { return null } };
     o.err = ""; pack(o, { snap: { drill: read("drill.st"), quiz: read("degq.st"), course: read("course.st"), ear: read("ear.st"), play: read("play.st") } }); store(o);
     await flush();
-    if (/열쇠/.test(load().err)) { const x = load(); x.out = x.out.filter((b) => !b.body.snap); store(x); put(TK, null) }
+    /* 한 번이라도 보냈으면 맞는 열쇠다. 지우지 않는다 */
+    if (/^열쇠가|^이 열쇠/.test(load().err)) { const x = load(); x.out = x.out.filter((b) => !b.body.snap); store(x); put(TK, null) }
     else dispatchEvent(new Event("earlog"));
     draw();
   }
