@@ -55,7 +55,7 @@ window.earLog = (() => {
   async function connect(token) {
     put(TK, token);
     const o = load(), read = (k) => { try { return JSON.parse(get(k) || "null") } catch (e) { return null } };
-    o.err = ""; pack(o, { snap: { drill: read("drill.st"), quiz: read("degq.st"), course: read("course.st"), ear: read("ear.st"), play: read("play.st"), scale: read("scale.st") } }); store(o);
+    o.err = ""; pack(o, { snap: { drill: read("drill.st"), quiz: read("degq.st"), course: read("course.st"), ear: read("ear.st"), play: read("play.st"), solo: read("solo.st"), scale: read("scale.st") } }); store(o);
     await flush();
     /* 한 번이라도 보냈으면 맞는 열쇠다. 지우지 않는다 */
     if (/^열쇠가|^이 열쇠/.test(load().err)) { const x = load(); x.out = x.out.filter((b) => !b.body.snap); store(x); put(TK, null) }
