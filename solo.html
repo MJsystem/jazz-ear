@@ -107,8 +107,8 @@ ul{margin:0;padding-left:1.2em}
   <h3>악보 크기</h3><div class="row" id="zoom"><button class="btn" type="button" data-v="1">크게</button><button class="btn" type="button" data-v="0.8">보통</button><button class="btn" type="button" data-v="0.6">작게</button></div>
   <h3>소리 지연 <span id="lagOut"></span></h3><p class="mut">블루투스로 들으면 소리가 늦게 와서 잘 쳐도 늦은 것으로 보여요. 박자 맞추기를 처음 다섯 바퀴 하는 동안 자동으로 재서 빼요. 이어폰이나 스피커를 바꾸면 다시 재요.</p>
   <div class="row" id="lags"><button class="btn" type="button" data-v="-10">−10</button><button class="btn" type="button" data-v="10">+10</button><button class="btn" type="button" data-v="0">다시 재기</button></div>
-  <h3>악보의 색</h3><p><b style="color:var(--ok)">초록</b> 맞음, <b style="color:var(--cho)">파랑</b> 코드가 맞음, <b style="color:var(--tim)">주황</b> 음은 맞고 박자가 0.085초 넘게 어긋남, <b style="color:var(--bad)">빨강</b> 놓치거나 다른 음. 옆 글자는 대신 친 음이에요. 회색 음 두 개(5마디 G, 6마디 A)는 종이 악보에 X 로 지운 음이라 빼고 채점해요.</p>
-  <p class="mut">코드 이름은 종이 악보에 적은 것(1~8마디)과 음을 보고 붙인 것(나머지)이에요. 시범 연주의 세기와 페달은 원곡에서 어림한 값이에요.</p>
+  <h3>악보의 색</h3><p><b style="color:var(--ok)">초록</b> 맞음, <b style="color:var(--cho)">파랑</b> 코드가 맞음, <b style="color:var(--tim)">주황</b> 음은 맞고 박자가 0.085초 넘게 어긋남, <b style="color:var(--bad)">빨강</b> 놓치거나 다른 음. 옆 글자는 대신 친 음이에요. 회색 음 세 개(2마디 F♯, 5마디 G, 6마디 A)는 종이 악보에 X 로 지운 음이라 빼고 채점해요.</p>
+  <p class="mut">코드 이름은 종이 악보에 적은 것(1~10마디)과 음을 보고 붙인 것(나머지)이에요. 시범 연주의 세기와 페달은 원곡에서 어림한 값이에요.</p>
   <section class="stats"><div class="in"></div></section>
   <p class="mut">피아노 소리: Salamander Grand Piano V3, Alexander Holm, <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a></p></div></div>
 <div class="toast" id="toast" role="status" hidden></div>
@@ -119,7 +119,7 @@ ul{margin:0;padding-left:1.2em}
 (() => {
 "use strict";
 const $ = (id) => document.getElementById(id), J = window.Judge;
-const CATALOG = { id: "s-secondrun", v: 2, json: "songs/secondrun.json" }; // v 는 만드는 쪽(build_secondrun.py)과 같이 올린다
+const CATALOG = { id: "s-secondrun", v: 3, json: "songs/secondrun.json" }; // v 는 만드는 쪽(build_secondrun.py)과 같이 올린다
 const LAY = {
   M: ["멜로디만", "오른손 맨 위의 노래만 먼저 쳐요.", (n) => n[6] === "M"],
   MB: ["멜로디와 베이스", "노래에 왼손의 바닥 음만 얹어요.", (n) => n[6] === "M" || n[6] === "B"],
@@ -231,7 +231,7 @@ const clean = () => { for (const n of song.notes) paint(n); wipe("hes") };
 const didName = (want, m) => (Math.abs(want - m) % 12 === 0 ? (m < want ? "↓" : "↑") : J.NAMES[m % 12]);
 
 /* ---- 소리 */
-let ctx = null, bus = null, piano = null, pianoWait = null;
+let ctx = null, bus = null, clk = null, piano = null, pianoWait = null;
 function audio() {
   if (!ctx) {
     ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -244,16 +244,20 @@ function audio() {
   }
   if (ctx.state !== "running") ctx.resume();
 }
-function newBus() { if (bus) { const b = bus; b.gain.setTargetAtTime(0, ctx.currentTime, 0.03); setTimeout(() => b.disconnect(), 400) } bus = ctx.createGain(); bus.gain.value = 0.7; const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; bus.connect(c); c.connect(ctx.destination) }
+function newBus() { for (const b of [bus, clk]) if (b) { b.gain.setTargetAtTime(0, ctx.currentTime, 0.03); setTimeout(() => b.disconnect(), 400) } clk = ctx.createGain(); clk.connect(ctx.destination); bus = ctx.createGain(); bus.gain.value = 0.7; const c = ctx.createDynamicsCompressor(); c.threshold.value = -14; bus.connect(c); c.connect(ctx.destination) }
 function strike(m, at, len, v) {
   if (!piano) return;
   const s = piano.reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a)), src = ctx.createBufferSource(), g = ctx.createGain(), L = Math.max(0.1, len);
   src.buffer = s.buf; src.playbackRate.value = 2 ** ((m - s.m) / 12); at = Math.max(at, ctx.currentTime);
   g.gain.setValueAtTime(v, at); g.gain.setTargetAtTime(0, at + L, 0.08); src.connect(g); g.connect(bus); src.start(at, s.at); src.stop(at + L + 0.6);
 }
-function tick(at, hi) {
-  const o = ctx.createOscillator(), g = ctx.createGain(); at = Math.max(at, ctx.currentTime); o.frequency.value = hi ? 1600 : 1050;
-  g.gain.setValueAtTime(0.32, at); g.gain.exponentialRampToValueAtTime(0.001, at + 0.05); o.connect(g); g.connect(bus); o.start(at); o.stop(at + 0.06);
+/* 박 소리. 나무토막을 치는 소리이고, 피아노의 압축기에 눌리지 않게 따로 내보낸다. 들어가기 전에 세는 박(pre)은 치는 동안의 박보다 크다 */
+function tick(at, hi, pre) {
+  at = Math.max(at, ctx.currentTime); const f = hi ? 1760 : 1175, v = pre ? 1 : 0.5;
+  for (const [k, a, d, type] of [[1, 0.6, 0.13, "triangle"], [2.76, 0.3, 0.035, "square"]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f * k;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(a * v, at + 0.001); g.gain.exponentialRampToValueAtTime(0.001, at + d); o.connect(g); g.connect(clk); o.start(at); o.stop(at + d + 0.01);
+  }
 }
 /* 페달을 밟은 동안 끝나는 음은 뗄 때까지 울린다 */
 const ring = (n) => { const e = n[0] + n[4], p = song.pedal.find((p) => e >= p[0] && e < p[1]); return (p ? p[1] : e) - n[0] };
@@ -271,8 +275,8 @@ async function start() {
   run = { mode: S.mode, from, to, spb: 60 / S.bpm, bpm: S.bpm, laps: [], ns: song.notes.filter((n) => n[0] >= from - 0.001 && n[0] < to - 0.001 && n[2] !== "X"), all: song.notes.filter((n) => n[0] >= from - 0.001 && n[0] < to - 0.001) };
   if (S.mode === "wait") waitStart();
   else {
-    run.next = ctx.currentTime + 0.15; addLap(); run.timer = setInterval(pump, 25); pump();
-    say(S.mode === "demo" ? "시범 연주예요. 파란 음이 지금 울리는 음이에요." : midiOn ? "박 소리를 " + S.count + "번 듣고 들어가요." : "피아노가 연결되지 않아 박 소리만 나요. 채점은 피아노를 연결하면 돼요.");
+    run.next = ctx.currentTime + 0.4; addLap(); run.timer = setInterval(pump, 25); pump();
+    say(S.mode === "demo" ? "박을 " + S.count + "번 세고 시범을 들려줘요. 파란 음이 지금 울리는 음이에요." : midiOn ? "박 소리를 " + S.count + "번 듣고 들어가요." : "피아노가 연결되지 않아 박 소리만 나요. 채점은 피아노를 연결하면 돼요.");
   }
   frame(); dock();
 }
@@ -287,11 +291,11 @@ function stop(quiet) {
   dock();
 }
 function addLap() {
-  const c = run.mode === "demo" ? (run.laps.length ? 1 : 0) : S.count, t0 = run.next + c * run.spb, P = { t0, c, keys: [], ev: [], i: 0, at: Date.now() };
+  const c = S.count, t0 = run.next + c * run.spb, P = { t0, c, keys: [], ev: [], i: 0, at: Date.now() };
   P.exp = run.all.map((n) => ({ t: (n[0] - run.from) * run.spb, q: n[0], m: n[1], h: n[2], g: mine(n), n }));
-  if (run.mode === "time") for (let q = Math.ceil(run.from - c); q < run.to; q++) {
-    const b = barAt(q), pre = q < run.from; if (!pre && !S.click) continue;
-    P.ev.push({ t: t0 + (q - run.from) * run.spb, f: (at) => tick(at, pre ? (Math.floor(run.from) - q) % 4 === 0 : q === b.p) });
+  for (let q = Math.ceil(run.from - c); q < run.to; q++) {
+    const b = barAt(q), pre = q < run.from; if (!pre && (!S.click || run.mode === "demo")) continue;
+    P.ev.push({ t: t0 + (q - run.from) * run.spb, f: (at) => tick(at, pre ? q === Math.ceil(run.from - c) : q === b.p, pre) });
   }
   for (const n of run.ns) { const own = mine(n); if (run.mode === "demo" ? own || S.fill : S.fill && !own) P.ev.push({ t: t0 + (n[0] - run.from) * run.spb, f: (at) => strike(n[1], at, Math.min(ring(n), run.to - n[0] + 0.5) * run.spb, vol(n, own)) }) }
   P.ev.sort((a, b) => a.t - b.t); run.next = t0 + (run.to - run.from) * run.spb; run.laps.push(P); if (run.laps.length > 3) run.laps.shift();
@@ -310,7 +314,7 @@ function frame() {
   if (run.mode === "wait") return;
   const now = ctx.currentTime - Math.max(0, lagS()), P = run.laps.findLast((p) => now >= p.t0 - p.c * run.spb) || run.laps[0], q = run.from + (now - P.t0) / run.spb;
   cursor(Math.min(run.to - 0.01, Math.max(run.from, q)));
-  const b = barAt(q), i = q < run.from ? Math.floor(q - run.from + P.c + 0.001) : Math.floor(q - b.p + 0.001), n = q < run.from ? P.c : Math.ceil(b.n), k = i + "/" + n;
+  const b = barAt(q), i = q < run.from ? Math.floor(q + 0.001) - Math.ceil(run.from - P.c) : Math.floor(q - b.p + 0.001), n = q < run.from ? P.c : Math.ceil(b.n), k = i + "/" + n;
   if (run.dk !== k) { run.dk = k; $("dots").innerHTML = Array.from({ length: n }, (_, j) => `<i class="${j === i ? "on" : ""}"></i>`).join("") }
   if (run.mode === "demo") for (const n of run.ns) n.el.classList.toggle("now", (mine(n) || S.fill) && q >= n[0] && q < n[0] + Math.max(0.2, n[4]) - 0.03);
   else if (P.keys.length && P !== run.wiped) { run.wiped = P }
