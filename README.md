@@ -12,6 +12,7 @@
 - `solo.html` — 독주 연습(피아노 연주곡). 시범 듣기, 기다려 주기, 박자 맞추기 세 방법에 반복할 마디, 칠 것(멜로디·베이스·왼손·오른손·두 손), 빠르기, 채점 기준(악보 그대로·코드만), 틀 배우기를 고른다. 기록은 localStorage `solo.st`. 악보는 비공개 저장소의 `songs/secondrun.json` 을 기록 열쇠로 받아 IndexedDB `solo` 에 둔다. 악보를 고치면 `solo.html` 의 `CATALOG.v` 와 만드는 쪽의 `v` 를 같이 올린다
 - `solo-judge.js` — 독주 연습의 채점 계산. 고치면 `node solo-judge.test.js` 를 돌린다(비공개 저장소가 옆 폴더에 있어야 한다)
 - `piano/` — 시범 연주 소리. Salamander Grand Piano V3 (Alexander Holm, [CC-BY 3.0](https://creativecommons.org/licenses/by/3.0/)) 를 짧게 줄인 것. 만드는 법은 jazz-ear-log 의 `songs/build_piano.py`
+- `count/` — 시작 전에 세는 목소리 「일 이 삼 사」. Supertonic 3 로 만든 합성 음성. 만드는 법은 jazz-ear-log 의 `songs/build_count.py`
 - `voicing.html` — 보이싱 비교 듣기 (한 음 얹기·펼치기·진행을 기본과 번갈아 듣기)
 - `log.js` — 연습 기록을 비공개 저장소로 보내기 (열쇠는 기기에만 있고 이 저장소에는 없다)
 - `sw.js`, `manifest.webmanifest` — 홈 화면 앱과 오프라인
