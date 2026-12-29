@@ -489,13 +489,19 @@ function rndGo() {
   if (pat) patEnd(); stop(true); seedBars(); anchor = null;
   if (!rnd) rnd = { old: { loop: S.loop, mode: S.mode }, n: S.loop ? Math.max(1, Math.min(4, Math.round((S.loop[1] - S.loop[0]) / 4))) : 2, seen: [] };
   if (S.mode === "demo") S.mode = "wait";
-  const B = song.bars, n = rnd.n, can = (i) => { const w = B.slice(i, i + n); return i > 0 && w.length === n && song.notes.some((x) => mine(x) && x[0] >= w[0].p && x[0] < w[n - 1].p + w[n - 1].n) };
-  const all = B.map((_, i) => i).filter(can), kn = all.filter((i) => B.slice(i, i + n).every((b) => S.bars.includes(b.no)));
-  const few = S.known && kn.length < 3, pool = S.known && !few ? kn : all;
-  let c = pool.filter((i) => !rnd.seen.includes(i)); if (!c.length) c = pool.filter((i) => i !== rnd.seen[0]);
-  const i = c[Math.floor(Math.random() * c.length)], z = i + n - 1; rnd.seen = [i, ...rnd.seen].slice(0, Math.min(8, Math.max(1, pool.length - 2)));
-  S.loop = [B[i].p, B[z].p + B[z].n]; changed(true); $("rndBar").hidden = false;
-  $("rndText").textContent = `${n > 1 ? B[i].no + "~" + B[z].no : B[i].no}마디예요. ` + (few ? "연습한 마디가 아직 적어서 곡 전체에서 골랐어요." : midiOn ? "깨끗하게 치면 다른 마디로 넘어가요." : "앞에서부터 떠올리지 말고 바로 쳐 보세요.");
+  const B = song.bars, n = rnd.n, knows = (b) => S.bars.includes(b.no), has = ([a, z]) => song.notes.some((x) => mine(x) && x[0] >= a - 0.001 && x[0] < z - 0.001);
+  const all = B.map((b, i) => i && B[i + n - 1] ? [b.p, B[i + n - 1].p + B[i + n - 1].n, i] : null).filter((c) => c && has(c));
+  let pool = S.known ? all.filter((c) => B.slice(c[2], c[2] + n).every(knows)) : all, none = false;
+  /* 연습한 마디가 몇 개뿐이면 그 안의 1박과 3박에서 시작해 연습한 데까지만 친다 */
+  if (pool.length < 3 && S.known) {
+    pool = [];
+    B.forEach((b, i) => { if (!i || !knows(b)) return; let e = i; while (e + 1 < B.length && e - i < n - 1 && knows(B[e + 1])) e++; for (const d of [0, 2]) pool.push([b.p + d, B[e].p + B[e].n]) });
+    pool = pool.filter(has); if (!pool.length) { pool = all; none = true }
+  }
+  let c = pool.filter((x) => !rnd.seen.includes(x[0])); if (!c.length) c = pool.filter((x) => x[0] !== rnd.seen[0]); if (!c.length) c = pool;
+  const g = c[Math.floor(Math.random() * c.length)]; rnd.seen = [g[0], ...rnd.seen].slice(0, Math.min(8, Math.max(1, pool.length - 2)));
+  S.loop = [g[0], g[1]]; changed(true); $("rndBar").hidden = false;
+  $("rndText").textContent = label(S.loop).replace(" 반복", "") + (label(S.loop).endsWith("박 반복") ? "이에요. " : "예요. ") + (none ? "연습한 마디가 아직 없어서 곡 전체에서 골랐어요." : midiOn ? "깨끗하게 치면 다른 자리로 넘어가요." : "앞에서부터 떠올리지 말고 바로 쳐 보세요.");
   follow(rowAt(S.loop[0])); start();
 }
 function rndPass(ok) {
