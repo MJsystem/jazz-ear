@@ -1651,11 +1651,6 @@
       <button class="chip" type="button" data-v="4">크게</button>
       <button class="chip" type="button" data-v="8">아주 크게</button>
     </div>
-    <div class="label"><span>피아노가 반주와 어긋나면</span><span class="val" id="gdOff"></span></div>
-    <div class="row" id="gdOffs">
-      <button class="btn" type="button" data-v="-10">피아노를 빨리</button>
-      <button class="btn" type="button" data-v="10">피아노를 늦게</button>
-    </div>
   </section>
   <section class="group" aria-label="쉬는 틈과 박 소리">
     <div class="label"><span>시작 전에 세는 박</span></div>
@@ -2223,7 +2218,6 @@
       } catch (e) {}
       sync = { t, p: performance.now(), raw: au.currentTime };
       lastK = null;
-      gi = null;
     }
 
     let toastTimer = 0;
@@ -2289,7 +2283,6 @@
       o.stop(at + 0.09);
     }
     function cutClicks() {
-      cutGuide();
       if (!ctx || !bus) return;
       try {
         bus.disconnect();
@@ -2305,9 +2298,7 @@
     }
     function playAudio() {
       applyRate();
-      applyMute();
       lastK = null;
-      gi = null;
       sync = { t: au.currentTime, p: performance.now(), raw: au.currentTime };
       asked = performance.now();
       const p = au.play();
@@ -2346,7 +2337,6 @@
       if (!cur) return;
       if (swap) return void swap.then(() => setTimeout(() => phase === "idle" && start(keep), 0));
       ensureCtx();
-      if (gd.on) loadPiano();
       if (!keep) closeAll();
       keepAwake();
       let t = au.currentTime;
@@ -4414,11 +4404,9 @@
     });
 
     // ---------- 시범 연주 ----------
-    // 악보의 음을 지금 빠르기에 맞춰 피아노 소리로 얹는다. 반주(<audio>)의 시각을 보고 조금 앞서 예약한다.
-    const gd = Object.assign({ on: false, solo: 0, hand: "RL", pv: 4, song: 12, off: 0 }, LS.get("play.gd", {}));
-    const gdLog = [];
-    let gi = null; // 다음에 울릴 음
-    let gBus = null;
+    // 악보의 음을 피아노 소리로 반주에 미리 섞어 한 음원으로 튼다. 따로 틀면 두 소리가 나가는 길의 지연이 달라 기기마다 어긋난다.
+    const gd = Object.assign({ on: false, solo: 0, hand: "RL", pv: 4, song: 12 }, LS.get("play.gd", {}));
+    delete gd.off;
     let piano = null;
     let pianoWait = null;
     let litKey = "";
@@ -4447,63 +4435,112 @@
         .catch(() => toast("피아노 소리를 받지 못했어요. 인터넷을 확인해 주세요."))
         .finally(() => (pianoWait = null));
     }
-    function cutGuide() {
-      if (!gBus || !ctx) return;
-      gBus.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
-      gBus = null;
-    }
-    // 곡 소리 줄이기. 아이폰·아이패드는 웹에서 재생 크기를 못 바꾸므로, mp3 안의 크기 값(global gain, 한 칸 1.5dB)을 낮춘 사본을 튼다.
-    // 길이와 박은 그대로다
-    function quieter(buf, db) {
-      const b = new Uint8Array(buf.slice(0));
-      const cutBy = Math.round(db / 1.5);
-      const KB = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
-      const HZ = [44100, 48000, 32000];
-      let i = 0;
-      if (b[0] === 0x49 && b[1] === 0x44 && b[2] === 0x33) i = 10 + ((b[6] << 21) | (b[7] << 14) | (b[8] << 7) | b[9]);
-      let n = 0;
-      while (i + 40 < b.length) {
-        const kb = KB[b[i + 2] >> 4];
-        const hz = HZ[(b[i + 2] >> 2) & 3];
-        if (b[i] !== 0xff || (b[i + 1] & 0xfe) !== 0xfa || !kb || !hz) {
-          i++;
-          continue;
-        }
-        const crc = !(b[i + 1] & 1);
-        if (crc) return null; // 검사값까지 다시 써야 하는 파일은 만들지 않았다
-        const ch = b[i + 3] >> 6 === 3 ? 1 : 2;
-        for (let k = 0; k < 2 * ch; k++) {
-          const at = 9 + (ch === 1 ? 5 : 3) + 4 * ch + k * 59 + 21;
-          const y = i + 4 + (at >> 3);
-          const sh = 8 - (at & 7);
-          const w = (b[y] << 8) | b[y + 1];
-          const g = (w >> sh) & 255;
-          const v = (w & ~(255 << sh)) | (Math.max(0, g - cutBy) << sh);
-          b[y] = v >> 8;
-          b[y + 1] = v & 255;
-        }
-        n++;
-        i += Math.floor((144000 * kb) / hz) + ((b[i + 2] >> 1) & 1);
+    // 피아노 소리가 올라서는 데와 음량을 누르는 장치가 앞을 살피는 데 드는 시간. 그만큼 당겨 넣는다
+    const PRE = 0.01;
+    async function mix(s, set) {
+      const HZ = 44100;
+      const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+      const off = new AC(1, Math.ceil(s.dur * HZ), HZ);
+      const dry = off.createBuffer(1, off.length, HZ);
+      s.gt.forEach((t, i) => {
+        const [p, m, h, , d] = s.notes[i];
+        if (set.hand.includes(h)) strike(dry.getChannelData(0), HZ, m, Math.max(0, t - PRE), tOf(p + (d || 0.5)) - t, h === "R" ? 1 : 0.8);
+      });
+      const src = off.createBufferSource();
+      src.buffer = dry;
+      src.connect(pianoBus(off, set.pv));
+      src.start();
+      const run = (c) =>
+        new Promise((res, rej) => {
+          c.oncomplete = (e) => res(e.renderedBuffer);
+          const q = c.startRendering();
+          if (q && q.catch) q.catch(rej);
+        });
+      const pno = (await run(off)).getChannelData(0);
+      let song = null;
+      let skip = 0;
+      if (!set.solo) {
+        const buf = await (s.blob || s.mem).arrayBuffer();
+        song = await new Promise((res, rej) => {
+          const q = new AC(1, 1, HZ).decodeAudioData(buf, res, rej);
+          if (q && q.catch) q.catch(rej);
+        });
+        // mp3 앞의 빈 틈(1105 표본)을 안 떼고 주는 브라우저가 있다. 그러면 전체가 그만큼 길다
+        if (song.duration - s.dur > 0.02) skip = 1105;
       }
-      return n > 100 ? new Blob([b], { type: "audio/mpeg" }) : null;
+      const n = pno.length;
+      const L = song && song.getChannelData(0);
+      const R = song && song.getChannelData(song.numberOfChannels > 1 ? 1 : 0);
+      const k = 10 ** (-set.song / 20);
+      const lim = (x) => {
+        const a = Math.abs(x);
+        return (a < 0.8 ? x : Math.sign(x) * (0.8 + 0.19 * Math.tanh((a - 0.8) / 0.19))) * 32767;
+      };
+      const pcm = new Int16Array(n * 2);
+      for (let a = 0; a < n; a += HZ * 20) {
+        for (let i = a, z = Math.min(n, a + HZ * 20); i < z; i++) {
+          pcm[2 * i] = lim(pno[i] + (L ? (L[i + skip] || 0) * k : 0));
+          pcm[2 * i + 1] = lim(pno[i] + (R ? (R[i + skip] || 0) * k : 0));
+        }
+        await new Promise((res) => setTimeout(res, 0));
+      }
+      const head = new DataView(new ArrayBuffer(44));
+      const str = (o, t) => [...t].forEach((c, i) => head.setUint8(o + i, c.charCodeAt(0)));
+      str(0, "RIFF");
+      head.setUint32(4, 36 + pcm.byteLength, true);
+      str(8, "WAVEfmt ");
+      head.setUint32(16, 16, true);
+      head.setUint16(20, 1, true);
+      head.setUint16(22, 2, true);
+      head.setUint32(24, HZ, true);
+      head.setUint32(28, HZ * 4, true);
+      head.setUint16(32, 4, true);
+      head.setUint16(34, 16, true);
+      str(36, "data");
+      head.setUint32(40, pcm.byteLength, true);
+      return new Blob([head, pcm], { type: "audio/wav" });
     }
-    let level = 0; // 지금 걸린 음원이 몇 dB 줄인 것인지
+    let level = 0; // 지금 걸린 음원에 섞은 설정. 0 이면 원래 음원
     let swap = null;
+    let mixed = null;
+    let goOn = false;
     function songLevel() {
-      const want = gd.on && !gd.solo && cur && cur.notes && cur.mem ? gd.song : 0;
+      const want = gd.on && cur && cur.notes && (cur.blob || cur.mem) ? [gd.hand, gd.solo, gd.pv, gd.song].join() : 0;
       if (!cur || want === level) return swap || Promise.resolve();
       const s = cur;
       const t = pos();
-      const go = phase !== "idle";
+      const go = phase !== "idle" || !!(swap && goOn); // 섞는 동안 설정을 또 바꿔도 치던 것을 잇는다
+      goOn = go;
       stop();
       pendingSeek = t;
       level = want;
+      if (!want) $("toast").hidden = true;
       swap = (async () => {
-        s.quiet = s.quiet || {};
-        if (want && !s.quiet[want]) s.quiet[want] = quieter(await s.mem.arrayBuffer(), want);
-        if (cur !== s || level !== want) return;
+        // 한 벌에 45MB 쯤이라 마지막 것만 들고 있는다
+        if (want && !(mixed && mixed.s === s && mixed.want === want)) {
+          mixed = null;
+          const set = { ...gd };
+          try {
+            loadPiano();
+            await pianoWait;
+            if (cur !== s || level !== want) return;
+            if (!piano) throw new Error("piano");
+            toast("시범 연주를 반주에 섞는 중이에요.", 0);
+            const blob = await mix(s, set);
+            if (cur !== s || level !== want) return;
+            mixed = { s, want, blob };
+            $("toast").hidden = true;
+          } catch (e) {
+            if (cur !== s || level !== want) return;
+            gd.on = false;
+            level = 0;
+            renderGuide();
+            toast("시범 연주를 만들지 못했어요. 다시 눌러 주세요.");
+          }
+        }
+        if (cur !== s || level !== want && level !== 0) return;
         if (objUrl) URL.revokeObjectURL(objUrl);
-        objUrl = URL.createObjectURL((want && s.quiet[want]) || s.mem);
+        objUrl = URL.createObjectURL(level ? mixed.blob : s.blob || s.mem);
         await new Promise((res) => {
           au.addEventListener("loadedmetadata", res, { once: true });
           au.addEventListener("error", res, { once: true });
@@ -4522,9 +4559,6 @@
         }
         if (go) start(true);
       });
-    }
-    function applyMute() {
-      au.muted = !!(gd.on && gd.solo && cur && cur.notes);
     }
     // 곡은 평균 -7dB 로 아주 크게 녹음돼 있다. 피아노를 키우면 화음이 찌그러지므로 누르고 둥글게 깎는다
     function pianoBus(c, k) {
@@ -4548,39 +4582,23 @@
       soft.connect(c.destination);
       return g;
     }
-    function strike(m, at, len, v) {
-      if (!gBus) {
-        gBus = pianoBus(ctx, gd.pv);
-      }
+    // 음마다 소리 노드를 만들면 한 곡에 10초쯤 걸려서, 표본을 직접 더한다
+    function strike(out, hz, m, at, len, v) {
       const s = piano.reduce((a, b) => (Math.abs(b.m - m) < Math.abs(a.m - m) ? b : a));
-      const src = ctx.createBufferSource();
-      const g = ctx.createGain();
-      src.buffer = s.buf;
-      src.playbackRate.value = 2 ** ((m - s.m) / 12);
-      g.gain.setValueAtTime(v, at);
-      g.gain.setTargetAtTime(0, at + Math.max(0.08, len), 0.07);
-      src.connect(g);
-      g.connect(gBus);
-      src.start(at, s.at);
-      src.stop(at + Math.max(0.08, len) + 0.5);
+      const x = s.buf.getChannelData(0);
+      const step = (2 ** ((m - s.m) / 12) * s.buf.sampleRate) / hz;
+      const from = Math.round(at * hz);
+      const hold = Math.max(0.08, len) * hz;
+      const fall = Math.exp(-1 / (0.07 * hz));
+      let g = v;
+      for (let i = 0, q = s.at * s.buf.sampleRate; i < hold + hz / 2 && from + i < out.length && q < x.length - 1; i++, q += step) {
+        if (i > hold) g *= fall;
+        const k = q | 0;
+        out[from + i] += g * (x[k] + (x[k + 1] - x[k]) * (q - k));
+      }
     }
     function guideTick(t) {
-      const on = gd.on && piano && ctx && phase === "play" && cur.notes;
-      if (on) {
-        // 재생을 시킨 뒤 반주가 실제로 나올 때까지는 그 틈만큼 늦춰 예약한다
-        const wait = asked ? Math.max(0, startGap - (performance.now() - asked) / 1000) : 0;
-        if (gi == null) gi = cur.gt.findIndex((x) => x >= t - 0.03);
-        while (gi >= 0 && gi < cur.gt.length) {
-          const nt = cur.gt[gi];
-          const dt = (nt - t) / rate + wait + gd.off / 1000;
-          if (dt > 0.15 || (loop && nt >= loop.b - 0.02)) break;
-          const [p, m, h, , d] = cur.notes[gi++];
-          if (!gd.hand.includes(h) || dt < -0.08) continue;
-          const end = tOf(p + (d || 0.5));
-          strike(m, ctx.currentTime + Math.max(0, dt), ((loop ? Math.min(end, loop.b) : end) - nt) / rate, h === "R" ? 1 : 0.8);
-          if (gdLog.push([p, m, Math.round(dt * 1000), nt, performance.now()]) > 400) gdLog.shift();
-        }
-      }
+      const on = gd.on && phase === "play" && cur.notes;
       // 울리는 음을 파랗게. 블루투스로 늦게 들리는 만큼 늦춘다
       const now = [];
       if (on) {
@@ -4599,13 +4617,7 @@
     }
     function setGuide(on) {
       gd.on = on;
-      cutGuide();
-      gi = null;
-      if (on) {
-        loadPiano();
-        if (G.cur) G.cur.gd = true;
-      }
-      applyMute();
+      if (on && G.cur) G.cur.gd = true;
       renderGuide();
       songLevel();
     }
@@ -4614,23 +4626,26 @@
       $("gdBtn").setAttribute("aria-pressed", String(gd.on));
       for (const [id, k] of [["gdSolo", "solo"], ["gdHand", "hand"], ["gdVol", "pv"], ["gdSong", "song"]])
         for (const c of $(id).children) c.setAttribute("aria-pressed", String(c.dataset.v === String(gd[k])));
-      $("gdOff").textContent = gd.off ? Math.abs(gd.off) + "ms " + (gd.off < 0 ? "빨리" : "늦게") : "그대로";
     }
     $("gdBtn").addEventListener("click", () => {
       if (!cur) return;
       const on = !gd.on;
       cqOff();
+      if (on && phase === "idle") {
+        // 섞는 몇 초 뒤에 틀면 아이패드가 막을 수 있어, 누른 순간에 재생을 한 번 불러 둔다
+        const q = au.play();
+        if (q && q.catch) q.catch(() => {});
+        au.pause();
+      }
       setGuide(on);
       if (on && phase === "idle") start();
     });
-    for (const [id, k] of [["gdSolo", "solo"], ["gdHand", "hand"], ["gdVol", "pv"], ["gdSong", "song"], ["gdOffs", "off"]])
+    for (const [id, k] of [["gdSolo", "solo"], ["gdHand", "hand"], ["gdVol", "pv"], ["gdSong", "song"]])
       $(id).addEventListener("click", (e) => {
         const c = e.target.closest("[data-v]");
         if (!c) return;
         const v = c.dataset.v;
-        gd[k] = k === "hand" ? v : k === "off" ? Math.max(-400, Math.min(400, gd.off + +v)) : +v;
-        cutGuide();
-        applyMute();
+        gd[k] = k === "hand" ? v : +v;
         renderGuide();
         songLevel();
       });
@@ -5362,7 +5377,7 @@
     addEventListener("earlog", retry);
     window.addEventListener("pagehide", flushSave);
     // 점검용: 지금 상태를 읽는다
-    window.lpState = () => ({ pianoBus, fit, match, tune, level, swap: !!swap, gd, gdLog, fg, startGap, G, st, lag: st.lag, pos: pos(), cq, phase, t: au.currentTime, rate: au.playbackRate, loop, reps, song: cur && cur.name, bpm: cur && cur.bpm, err: au.error ? au.error.code : 0, ready: au.readyState, mem: !!(cur && (cur.mem || cur.blob)) });
+    window.lpState = () => ({ pianoBus, fit, match, tune, level, swap: !!swap, gd, mixed, fg, startGap, G, st, lag: st.lag, pos: pos(), cq, phase, t: au.currentTime, rate: au.playbackRate, loop, reps, song: cur && cur.name, bpm: cur && cur.bpm, err: au.error ? au.error.code : 0, ready: au.readyState, mem: !!(cur && (cur.mem || cur.blob)) });
   })();
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
