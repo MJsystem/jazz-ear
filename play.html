@@ -4435,6 +4435,40 @@
         .catch(() => toast("피아노 소리를 받지 못했어요. 인터넷을 확인해 주세요."))
         .finally(() => (pianoWait = null));
     }
+    // 섞은 음원은 기기에 저장해 두고 다시 쓴다. 한 벌에 45MB 쯤이라 곡마다 최근 설정 둘만 남긴다.
+    // mix·strike·pianoBus·PRE·piano/ 를 고치면 MIX_V 를 올린다. 안 올리면 기기가 옛 소리를 계속 튼다. 곡이 바뀌면 곡의 v 로 갈린다
+    const MIX_V = 1;
+    let mdb = null;
+    const mixTx = (mode, fn) => {
+      mdb = mdb || new Promise((res, rej) => {
+        const q = indexedDB.open("play-mix", 1);
+        q.onupgradeneeded = () => q.result.createObjectStore("mix", { keyPath: "id" }).createIndex("song", "song");
+        q.onsuccess = () => res(q.result);
+        q.onerror = () => rej(q.error);
+      });
+      return mdb.then((d) => new Promise((res, rej) => {
+        const t = d.transaction("mix", mode);
+        const q = fn(t.objectStore("mix"));
+        t.oncomplete = () => res(q && q.result);
+        t.onerror = t.onabort = () => rej(t.error);
+      }));
+    };
+    const mixId = (s, want) => [s.id, s.gv, MIX_V, want].join("|");
+    const mixGet = (s, want) => mixTx("readonly", (o) => o.get(mixId(s, want))).then((x) => (x ? x.blob : null), () => null);
+    // 저장이 안 돼도 이번에 트는 데는 지장이 없다
+    async function mixPut(s, want, blob) {
+      try {
+        const old = await mixTx("readonly", (o) => o.index("song").getAll(s.id));
+        const mine = [s.id, s.gv, MIX_V, ""].join("|");
+        const id = mixId(s, want);
+        const drop = old.filter((x) => !x.id.startsWith(mine));
+        const rest = old.filter((x) => x.id.startsWith(mine) && x.id !== id).sort((a, b) => b.at - a.at);
+        await mixTx("readwrite", (o) => {
+          for (const x of [...drop, ...rest.slice(1)]) o.delete(x.id);
+        });
+        await mixTx("readwrite", (o) => o.put({ id, song: s.id, at: Date.now(), blob }));
+      } catch (e) {}
+    }
     // 피아노 소리가 올라서는 데와 음량을 누르는 장치가 앞을 살피는 데 드는 시간. 그만큼 당겨 넣는다
     const PRE = 0.01;
     async function mix(s, set) {
@@ -4521,14 +4555,20 @@
           mixed = null;
           const set = { ...gd };
           try {
-            loadPiano();
-            await pianoWait;
+            let blob = await mixGet(s, want);
             if (cur !== s || level !== want) return;
-            if (!piano) throw new Error("piano");
-            toast("시범 연주를 반주에 섞는 중이에요.", 0);
-            const blob = await mix(s, set);
-            if (cur !== s || level !== want) return;
-            mixed = { s, want, blob };
+            const kept = !!blob;
+            if (!blob) {
+              loadPiano();
+              await pianoWait;
+              if (cur !== s || level !== want) return;
+              if (!piano) throw new Error("piano");
+              toast("시범 연주를 반주에 섞는 중이에요. 이 설정은 처음 한 번만 기다려요.", 0);
+              blob = await mix(s, set);
+              mixPut(s, want, blob);
+              if (cur !== s || level !== want) return;
+            }
+            mixed = { s, want, blob, kept };
             $("toast").hidden = true;
           } catch (e) {
             if (cur !== s || level !== want) return;
