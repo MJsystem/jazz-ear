@@ -47,6 +47,18 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manip
 .blind g.note:is(.hit,.tim,.bad,.miss,.cho,.now){visibility:visible}
 #peek{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .sys text.did{font:700 270px "IBM Plex Sans KR",sans-serif;fill:#e0201a;stroke:#fff;stroke-width:60px;paint-order:stroke}
+/* 코멘트. 평소에는 작은 단추만 보이고 누르면 전문이 열린다. 악보 칸은 늘 흰 바탕이라 색을 고정한다 */
+.cm{position:absolute;z-index:2;width:26px;height:26px;margin:-13px 0 0 -13px;padding:0;border:1.5px solid #8a5a00;border-radius:9px 9px 9px 2px;background:#ffd977;opacity:.92}
+.cm::before{content:"";position:absolute;inset:6.5px 5px 9px;border:solid #5a3a00;border-width:2px 0}
+.cm::after{content:"";position:absolute;inset:-10px}
+.cm.on{background:#ffb71f;opacity:1}
+.cmbox{position:absolute;z-index:3;width:min(400px,calc(100% - 12px));background:#fff8e6;color:#2b1d00;border:1.5px solid #d9b36a;border-radius:12px;padding:10px 12px;display:grid;gap:8px;cursor:auto;box-shadow:0 6px 20px rgb(0 0 0/.2)}
+.cmbox p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;max-height:40vh;overflow-y:auto;user-select:text;-webkit-user-select:text}
+.cmbox small{color:#6d5420}.cmbox .btn{background:#fff;border-color:#d9b36a;color:#3a2600}
+.placing .sys{cursor:crosshair}
+.cmed{position:fixed;inset:0;z-index:6;background:rgb(0 0 0/.45);display:flex;justify-content:center;align-items:flex-start;padding:calc(10px + env(safe-area-inset-top,0px)) 10px}
+.cmed>div{width:min(680px,100%);background:var(--bg);border-radius:16px;padding:14px 16px;display:grid;gap:10px}
+.cmed textarea{width:100%;min-height:130px;resize:vertical;font:inherit;font-size:17px;color:inherit;background:var(--card);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px}
 .setup{max-width:560px;margin:0 auto;padding:12vh 20px;display:grid;gap:14px;justify-items:start}
 .say{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;border-top:1px solid var(--line);background:var(--card);padding:6px 14px;min-height:54px}
 .say p{margin:0;flex:1 1 260px;font-weight:500}.say b.n{font-size:22px;font-variant-numeric:tabular-nums}
@@ -85,7 +97,8 @@ ul{margin:0;padding-left:1.2em}
 <main class="stage" id="stage"><div class="setup" id="setup"><p id="setupText">악보를 여는 중이에요.</p><button class="btn main" type="button" id="setupGo" hidden></button></div><div class="score" id="score"></div></main>
 <div class="pat" id="patBar" hidden><p id="patText"></p><button class="btn" type="button" id="patPrev">이전 자리</button><button class="btn" type="button" id="patNext">다음 자리</button><button class="btn" type="button" id="patEnd">그만</button></div>
 <div class="pat" id="rndBar" hidden><p id="rndText"></p><button class="btn" type="button" id="rndNext">다른 마디</button><button class="btn" type="button" id="rndEnd">그만</button></div>
-<div class="say"><p id="say" role="status"></p><div class="row" id="acts"></div><button class="btn" type="button" id="peek" hidden>누르는 동안 보기</button></div>
+<div class="pat" id="cmBar" hidden><p id="cmText"></p><button class="btn" type="button" data-open="dCm">모두 보기</button><button class="btn" type="button" id="cmStop">그만</button></div>
+<div class="say"><p id="say" role="status"></p><div class="row" id="acts"></div><button class="btn" type="button" id="peek" hidden>누르는 동안 보기</button><button class="btn" type="button" id="bCm">코멘트</button></div>
 <div class="dock">
   <div><div class="seg" id="mode" role="group" aria-label="연습 방법"><button type="button" data-v="demo">시범 듣기</button><button type="button" data-v="wait">기다려 주기</button><button type="button" data-v="time">박자 맞추기</button></div>
   <button class="btn" type="button" id="next" hidden>다음 음</button><button class="btn main" type="button" id="go">시작</button></div>
@@ -106,6 +119,8 @@ ul{margin:0;padding-left:1.2em}
   <div class="opt" id="rules"><button type="button" data-v="note"><b>악보 그대로</b><span>적힌 음을 하나하나 봐요. 옥타브가 다르면 다른 음이에요.</span></button><button type="button" data-v="chord"><b>코드만 맞으면 OK</b><span>코드가 바뀔 때마다 그 코드의 음만 치면 맞아요. 순서, 옥타브, 자리바꿈은 달라도 돼요.</span></button></div></div></div>
 <div class="drawer" id="dPat" hidden><div role="dialog" aria-modal="true" aria-label="틀 배우기"><div class="dt"><h2>틀 배우기</h2><button class="btn" type="button" data-close>닫기</button></div>
   <p class="mut">이 곡에서 되풀이되는 모양이에요. 기본꼴을 익힌 뒤 나오는 자리를 하나씩 돌아요. 자리마다 깨끗하게 두 번 치면 다음으로 넘어가요. 초록은 끝낸 자리, 노란 테두리는 기본꼴과 조금 다른 자리예요.</p><div class="opt" id="pats"></div></div></div>
+<div class="drawer" id="dCm" hidden><div role="dialog" aria-modal="true" aria-label="코멘트 모두 보기"><div class="dt"><h2>코멘트</h2><button class="btn" type="button" data-close>닫기</button></div><div class="opt" id="cmList"></div></div></div>
+<div class="cmed" id="cmEd" hidden><div role="dialog" aria-modal="true" aria-label="코멘트 쓰기"><h2 id="cmWhere"></h2><textarea id="cmIn" aria-label="코멘트" placeholder="예: 여기서 손목 힘 빼기"></textarea><div class="row"><button class="btn main" type="button" id="cmSave">저장</button><button class="btn" type="button" id="cmCancel">취소</button></div></div></div>
 <div class="drawer" id="dRes" hidden><div role="dialog" aria-modal="true" aria-label="방금 친 것"><div class="dt"><h2>방금 친 것</h2><button class="btn" type="button" data-close>닫기</button></div><div id="res" style="display:grid;gap:12px"></div></div></div>
 <div class="drawer" id="dSet" hidden><div role="dialog" aria-modal="true" aria-label="설정"><div class="dt"><h2>설정</h2><button class="btn" type="button" data-close>닫기</button></div>
   <h3>박 소리</h3><label class="ck"><input type="checkbox" id="click">치는 동안에도 박 소리 내기</label>
@@ -162,7 +177,7 @@ function build() {
   $("score").textContent = "";
   rows = song.rows.map(([a, b], r) => {
     const el = document.createElement("div"); el.className = "sys"; el.innerHTML = song.svgs[r]; $("score").append(el);
-    el.addEventListener("click", (e) => pickBar(r, e.clientX));
+    el.addEventListener("click", (e) => (cmOn ? cmTap(r, e) : cmBox ? cmShut() : pickBar(r, e.clientX)));
     return { el, a, b, xs: [], bars: [] };
   });
   for (const n of song.notes) n.el = document.getElementById(n[3]);
@@ -186,7 +201,7 @@ function build() {
       conts.push({ el, n: a && a.n, h: st.parentNode.querySelector("g.staff") === st ? "R" : "L" });
     }
   }
-  size(); paintRange(); paintLayer();
+  size(); paintRange(); paintLayer(); drawCm();
 }
 const rowAt = (q) => rows.find((R) => q >= R.q0 - 0.001 && q < R.q1 - 0.001) || (q < 0 ? rows[0] : rows.at(-1));
 function xAt(R, q) {
@@ -556,6 +571,92 @@ function patPass(ok) {
 }
 function patEnd() { stop(true); pat = null; Object.assign(S, patGo.old); $("patBar").hidden = true; changed(); }
 
+/* ---- 코멘트. 자리는 박(q)과 줄 안의 높이(y, 0~1)로 적어 악보 크기가 바뀌어도 그 자리에 있다.
+   이 기기의 solo.cm 에 먼저 적고, 비공개 저장소의 state/comments-<곡>.json 과 맞춘다. 지운 것은 del 로 남겨 다른 기기에서도 지워진다 */
+const cmGet = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null") } catch (e) { return null } };
+const cmPut = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); return true } catch (e) { return false } };
+let cmAll = cmGet("solo.cm") || {}, cmOn = null, cmBox = null, cmNow = null, cmTimer = 0, cmBusy = false; // cmOn: 자리를 고르는 중이면 {id?}
+const cms = () => (cmAll[song.id] ||= {});
+const cmLive = () => Object.entries(cms()).filter(([, c]) => !c.del).sort((a, b) => a[1].q - b[1].q);
+const cmDay = (t) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` };
+function qAt(R, f) {
+  const i = R.xs.findIndex((p) => p[1] >= f); if (i === 0) return R.xs[0][0]; if (i < 0) return R.q1 - 0.01;
+  const [a, b] = [R.xs[i - 1], R.xs[i]]; return Math.min(R.q1 - 0.01, a[0] + ((b[0] - a[0]) * (f - a[1])) / (b[1] - a[1] || 1));
+}
+function drawCm() {
+  cmShut(); wipe("cm"); const put = [];
+  for (const [id, c] of cmLive()) {
+    const R = rowAt(c.q), W = R.el.clientWidth, H = R.el.clientHeight, b = document.createElement("button"); let x = xAt(R, c.q) * W; const y = c.y * H;
+    while (put.some((p) => p.R === R && Math.abs(p.x - x) < 30 && Math.abs(p.y - y) < 30)) x += 30; // 겹치면 옆으로 비켜 둔다
+    x = Math.max(14, Math.min(W - 14, x)); put.push({ R, x, y });
+    b.type = "button"; b.className = "cm"; b.dataset.id = id; b.style.left = (x / W) * 100 + "%"; b.style.top = c.y * 100 + "%"; b.setAttribute("aria-label", where(c.q) + " 코멘트 보기"); b.setAttribute("aria-expanded", "false");
+    b.onclick = (e) => { e.stopPropagation(); if (cmOn) cmTap(rows.indexOf(R), e); else if (cmBox && cmBox.id === id) cmShut(); else cmShow(id) };
+    R.el.append(b);
+  }
+}
+function cmShut() { if (!cmBox) return; cmBox.el.remove(); cmBox.b.classList.remove("on"); cmBox.b.setAttribute("aria-expanded", "false"); cmBox = null }
+function cmShow(id) {
+  cmShut(); const c = cms()[id], b = document.querySelector(`.cm[data-id="${id}"]`); if (!c || !b) return;
+  const S0 = b.parentNode, el = document.createElement("div"), p = document.createElement("p"), s = document.createElement("small"), r = document.createElement("div");
+  el.className = "cmbox"; p.textContent = c.s; s.textContent = `${where(c.q)} · ${cmDay(c.at)}`; r.className = "row";
+  const btn = (t, f) => { const x = document.createElement("button"); x.className = "btn"; x.type = "button"; x.textContent = t; x.onclick = f; r.append(x); return x };
+  btn("고치기", () => cmEdit({ id, q: c.q, y: c.y, s: c.s })); btn("옮기기", () => cmMode({ id }));
+  const del = btn("지우기", () => { if (del.dataset.sure) cmSet(id, { del: 1, s: "" }); else { del.dataset.sure = 1; del.textContent = "정말 지우기" } }); btn("닫기", cmShut);
+  el.append(p, s, r); el.onclick = (e) => e.stopPropagation(); S0.append(el);
+  const st = $("stage").getBoundingClientRect(), k = b.getBoundingClientRect();
+  el.style.left = Math.max(6, Math.min(S0.clientWidth - el.offsetWidth - 6, b.offsetLeft - 20)) + "px";
+  /* 아래에 자리가 모자라고 위가 더 넓으면 위로 연다 */
+  const up = st.bottom - k.bottom < el.offsetHeight + 16 && k.top - st.top > st.bottom - k.bottom;
+  el.style.top = (up ? b.offsetTop - el.offsetHeight - 8 : b.offsetTop + 34) + "px";
+  b.classList.add("on"); b.setAttribute("aria-expanded", "true"); cmBox = { id, el, b };
+}
+/* 자리 고르기. on 이 {id} 면 있던 코멘트를 옮긴다 */
+function cmMode(on) {
+  cmShut(); if (on) stop(); cmOn = on; document.body.classList.toggle("placing", !!on); $("cmBar").hidden = !on; $("bCm").setAttribute("aria-pressed", String(!!on));
+  if (on) $("cmText").textContent = on.id ? "옮길 자리를 악보에서 누르세요." : "코멘트를 달 자리를 악보에서 누르세요.";
+}
+function cmTap(r, e) {
+  const R = rows[r], o = R.el.getBoundingClientRect(), q = +qAt(R, (e.clientX - o.left) / o.width).toFixed(3), y = +Math.max(0.03, Math.min(0.97, (e.clientY - o.top) / o.height)).toFixed(3), id = cmOn.id;
+  cmMode(null); if (id) cmSet(id, { q, y }); else cmEdit({ q, y, s: "" });
+}
+/* 쓰는 중인 글은 solo.cmdraft 에 남겨, 앱이 닫혔다 열려도 이어서 쓴다 */
+function cmEdit(c) { cmShut(); stop(); cmNow = c; $("cmWhere").textContent = where(c.q) + " 코멘트"; $("cmIn").value = c.s; $("cmEd").hidden = false; $("cmIn").focus() }
+function cmDone() { cmNow = null; cmPut("solo.cmdraft", null); $("cmEd").hidden = true; $("cmIn").blur() }
+function cmSave() {
+  const s = $("cmIn").value.trim(), c = cmNow; if (!s) return toast("코멘트를 적어 주세요.");
+  const id = c.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  if (cmSet(id, { q: c.q, y: c.y, s })) { cmDone(); if (!window.earLog.on()) toast("이 기기에만 저장했어요.") }
+}
+function cmSet(id, o) {
+  const all = cms(), was = all[id]; all[id] = { at: Date.now(), ...was, ...o, u: Date.now() };
+  if (!cmPut("solo.cm", cmAll)) { if (was) all[id] = was; else delete all[id]; toast("이 기기에 저장하지 못했어요."); return false }
+  drawCm(); cmSync(); return true;
+}
+async function cmSync() {
+  clearTimeout(cmTimer); if (!song || !window.earLog.on()) return;
+  if (cmBusy) return void (cmTimer = setTimeout(cmSync, 2000));
+  cmBusy = true; const id = song.id, path = "state/comments-" + id + ".json";
+  const join = (a, b) => { const o = { ...a }; for (const k in b) if (!o[k] || o[k].u < b[k].u) o[k] = b[k]; return o };
+  const same = (a, b) => Object.keys(a).length === Object.keys(b).length && Object.keys(a).every((k) => b[k] && a[k].u === b[k].u);
+  try {
+    const far = await window.earLog.read(path), fd = far ? far.data : {}, all = join(fd, cmAll[id] || {});
+    if (!same(all, fd)) await window.earLog.write(path, all, far && far.sha, "코멘트 " + id);
+    /* 올리는 사이에 더 적은 것은 지키고 합친다 */
+    const now = cmAll[id] || {}, next = join(all, now);
+    if (!same(next, now)) { cmAll[id] = next; cmPut("solo.cm", cmAll); if (song && song.id === id && rows.length && !cmBox) drawCm() }
+    if (!same(next, all)) cmTimer = setTimeout(cmSync, 1000);
+  } catch (e) { cmTimer = setTimeout(cmSync, 20000) } // 못 맞춘 것은 이 기기에 남아 있다
+  cmBusy = false;
+}
+function renderCm() {
+  const L = cmLive(); $("cmList").textContent = L.length ? "" : "아직 코멘트가 없어요.";
+  for (const [id, c] of L) { const b = document.createElement("button"), h = document.createElement("b"), s = document.createElement("span"); b.type = "button"; h.textContent = c.s; h.style.whiteSpace = "pre-wrap"; s.textContent = `${where(c.q)} · ${cmDay(c.at)}`; b.append(h, s); b.onclick = () => { close(); cmMode(null); const R = rowAt(c.q); $("stage").scrollTop = Math.max(0, R.el.offsetTop - 4); cmShow(id) }; $("cmList").append(b) }
+}
+$("bCm").onclick = () => song && rows.length && cmMode(cmOn ? null : {}); $("cmStop").onclick = () => cmMode(null);
+$("cmSave").onclick = cmSave; $("cmCancel").onclick = cmDone;
+$("cmIn").oninput = () => { if (cmNow) cmPut("solo.cmdraft", { ...cmNow, s: $("cmIn").value, song: song.id }) };
+document.addEventListener("visibilitychange", () => { if (!document.hidden) cmSync() }); addEventListener("online", cmSync); addEventListener("earlog", cmSync);
+
 /* ---- 화면 */
 function say(t, sc) { $("say").textContent = ""; if (sc != null) { const b = document.createElement("b"); b.className = "n"; b.textContent = sc + "점 "; $("say").append(b) } $("say").append(t) }
 function acts(a = []) { $("acts").textContent = ""; for (let i = 0; i < a.length; i += 2) { const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.textContent = a[i]; b.onclick = a[i + 1]; $("acts").append(b) } }
@@ -623,7 +724,7 @@ function renderRes() {
   });
 }
 let back = null;
-function open(id) { back = document.activeElement; if (id === "dPat") renderPats(); if (id === "dSet") renderSet(); $(id).hidden = false; $(id).querySelector("[data-close]").focus() }
+function open(id) { back = document.activeElement; if (id === "dPat") renderPats(); if (id === "dSet") renderSet(); if (id === "dCm") renderCm(); $(id).hidden = false; $(id).querySelector("[data-close]").focus() }
 function close() { for (const d of document.querySelectorAll(".drawer")) d.hidden = true; if (back && back.isConnected) back.focus(); back = null }
 
 /* ---- 단추 */
@@ -656,6 +757,7 @@ $("go").onclick = () => (run ? stop() : start());
 $("next").addEventListener("pointerdown", nextTap); $("next").addEventListener("click", (e) => e.detail === 0 && nextTap());
 $("patPrev").onclick = () => patGo(pat.p, pat.i - 1, true); $("patNext").onclick = () => patGo(pat.p, pat.i + 1, true); $("patEnd").onclick = patEnd;
 document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && (cmNow || cmOn || cmBox)) { if (cmNow) { if ($("cmIn").value.trim() === cmNow.s) cmDone() } else cmOn ? cmMode(null) : cmShut(); return }
   if (e.key === "Escape") return document.querySelector(".drawer:not([hidden])") ? close() : stop();
   if (/INPUT|BUTTON|A/.test(e.target.tagName) || e.repeat || !song) return;
   if (e.key === " " || e.key === "ArrowRight") { e.preventDefault(); if (run && run.mode === "wait" && !midiOn) nextTap(); else if (e.key === " ") run ? stop() : start() }
@@ -686,7 +788,7 @@ $("midi").onclick = () => link(false); try { if (localStorage.getItem("midi.ok")
 /* ---- 악보 받기. 악보는 비공개 저장소에서 기록 열쇠로 받아 이 기기에 둔다 */
 const db = new Promise((res) => { try { const r = indexedDB.open("solo", 1); r.onupgradeneeded = () => r.result.createObjectStore("songs", { keyPath: "id" }); r.onsuccess = () => res(r.result); r.onerror = () => res(null) } catch (e) { res(null) } });
 const dbDo = async (mode, f) => { const d = await db; if (!d) return null; return new Promise((res) => { const q = f(d.transaction("songs", mode).objectStore("songs")); q.onsuccess = () => res(q.result); q.onerror = () => res(null) }) };
-function show(d) { song = d; $("setup").hidden = true; $("title").textContent = d.name; if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => song === d && build()); else build(); hint(); renderDock(); follow1() }
+function show(d) { song = d; $("setup").hidden = true; $("title").textContent = d.name; if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => song === d && build()); else build(); hint(); renderDock(); follow1(); cmSync(); const w = cmGet("solo.cmdraft"); if (w && w.song === d.id && w.s.trim()) cmEdit(w) }
 const follow1 = () => setTimeout(() => S.loop && rows.length && follow(rowAt(S.loop[0])), 100);
 async function load() {
   const old = await dbDo("readonly", (s) => s.get(CATALOG.id)); if (old && !song) show(old);
