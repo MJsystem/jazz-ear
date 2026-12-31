@@ -355,9 +355,16 @@ function key(m, v, at) {
   for (const e of P.exp) if (e.g && !e.k && e.m === m) { const d = Math.abs(t - e.t - L); if (d <= J.HIT && (!best || d < best.d)) best = { e, d } }
   if (best) { best.e.k = 1; paint(best.e.n, best.d > J.TIM ? "tim" : "hit") }
 }
+/* 한 바퀴 내내 음이 안 들어왔다. 연결됨으로 보여도 신호가 끊겼을 수 있으니 조용히 넘기지 않고, 다시 연결해 본다 */
+function silent(r, P) {
+  if (!r.mute) { window.earLog.add({ a: "solo", m: "silent", s: song.id, from: r.from, to: r.to, laps: r.got || 0, ago: heard ? Math.round((performance.now() - heard) / 1000) : null, ins: access ? [...access.inputs.values()].map((i) => i.name + ":" + i.state) : null }); link(true) }
+  r.mute = (r.mute || 0) + 1;
+  say("이 바퀴에는 피아노 음이 하나도 안 들어왔어요. 치고 있었다면 연결이 끊긴 거예요. 블루투스 메뉴에서 피아노를 다시 골라 주세요.");
+  acts(["다시 연결", () => link(false)]);
+}
 function finish(r, P, upto) {
   P.done = true;
-  if (P.keys.length < 1) return;
+  if (P.keys.length < 1) { if (!upto && midiOn) silent(r, P); return }
   let exp = upto ? P.exp.filter((e) => e.t < upto - 0.1) : P.exp;
   if (!exp.some((e) => e.g)) return;
   if (!upto && (S.lags || []).length < 5) {
@@ -365,6 +372,7 @@ function finish(r, P, upto) {
     if (l != null) { S.lags = [...(S.lags || []), Math.round(l * 1000)]; S.lag = J.median(S.lags); save(); renderSet() }
   }
   if (upto) P.keys = P.keys.filter((k) => k.t < upto - 0.1 + lagS() - 0.02);
+  r.got = (r.got || 0) + 1; r.mute = 0;
   const L = lagS(), spb = r.spb, len = upto ? r.from + upto / spb : r.to;
   let R, sc;
   if (S.rule === "chord") {
@@ -640,18 +648,24 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => { if (document.hidden) stop() });
 
 /* ---- 피아노 연결 */
+let heard = 0; // 마지막으로 음이 들어온 때
 function bind() {
-  const ins = [...access.inputs.values()];
+  const ins = [...access.inputs.values()].filter((i) => i.state !== "disconnected"), was = midiOn;
   for (const i of ins) i.onmidimessage = (e) => {
-    const [s, n, v] = e.data; if ((s & 0xf0) !== 0x90 || !v || !run || !ctx) return;
+    const [s, n, v] = e.data; if ((s & 0xf0) !== 0x90 || !v) return;
+    heard = performance.now(); if (!run || !ctx) return;
     const ago = e.timeStamp > 0 ? (performance.now() - e.timeStamp) / 1000 : 0;
     key(n, v, ctx.currentTime - (ago >= 0 && ago < 0.5 ? ago : 0));
   };
   midiOn = ins.length > 0; $("midi").textContent = midiOn ? "연결됨" : "피아노가 안 보여요"; $("midi").classList.toggle("on", midiOn); dock();
+  if (was && !midiOn && run && run.mode !== "demo") { say("피아노 연결이 끊겼어요. 블루투스 메뉴에서 피아노를 다시 골라 주세요."); acts(["다시 연결", () => link(false)]) }
 }
 async function link(auto) {
   if (!navigator.requestMIDIAccess) { if (!auto) toast("이 브라우저는 피아노를 못 읽어요. 아이패드의 Web MIDI 앱에서 열어 주세요."); return }
-  try { access = await navigator.requestMIDIAccess(); access.onstatechange = bind; bind(); localStorage.setItem("midi.ok", "1") } catch (e) { if (!auto) toast("피아노 연결이 막혔어요. 앱 설정에서 허용한 뒤 다시 눌러요.") }
+  try {
+    const old = access, now = await navigator.requestMIDIAccess();
+    if (old && old !== now) { old.onstatechange = null; for (const i of old.inputs.values()) i.onmidimessage = null }
+    access = now; access.onstatechange = bind; bind(); localStorage.setItem("midi.ok", "1") } catch (e) { if (!auto) toast("피아노 연결이 막혔어요. 앱 설정에서 허용한 뒤 다시 눌러요.") }
 }
 $("midi").onclick = () => link(false); try { if (localStorage.getItem("midi.ok")) link(true) } catch (e) {}
 
