@@ -2075,7 +2075,7 @@
     // 곡 묶음(음원·악보·박 격자)은 공개 저장소에 두지 않는다. 비공개 저장소에서 기록 열쇠로 받아 이 기기에 넣어 둔다.
     // v 를 올리면 기기가 새로 받는다. 만드는 곳: MJsystem/jazz-ear-log 의 songs/
     const CATALOG = [
-      { id: "b-walking", v: 3, name: "Walking with you (Novelbright)", json: "songs/walking.json", audio: "songs/walking.mp3" },
+      { id: "b-walking", v: 4, name: "Walking with you (Novelbright)", json: "songs/walking.json", audio: "songs/walking.mp3" },
       { id: "b-heroine", v: 1, name: "히로인 (back number)", json: "songs/heroine.json", audio: "songs/heroine.mp3" },
       { id: "b-gyakko-ado", v: 1, name: "역광 (Ado 판, 원곡 키)", json: "songs/gyakko.json", audio: "songs/gyakko.mp3" },
       { id: "b-koikaze", v: 3, name: "사랑 감기에 실려 (Vaundy)", json: "songs/koikaze.json", audio: "songs/koikaze.mp3" },
@@ -3121,7 +3121,8 @@
       const hands = {};
       for (const e of exp) if (e.g && e.t > lo && e.t < hi) (hands[e.h] = hands[e.h] || []).push(e);
       let best = null;
-      for (let lag = -0.1; lag <= 0.5; lag += 0.01) {
+      // 소리가 치기 전에 들릴 수는 없으니 0 아래는 보지 않는다. 열어 두면 엉뚱한 음과 짝지어 -153ms 같은 값이 잡힌다
+      for (let lag = 0; lag <= 0.5; lag += 0.01) {
         const got = { v: 0, oct: {}, ds: [] };
         for (const h in hands) {
           let top = null;
@@ -3137,7 +3138,7 @@
         if (!best || got.v > best.v) best = { ...got, lag };
       }
       if (!best || best.ds.length < 8 || best.ds.length < ks.length * 0.5) return null;
-      return { lag: Math.round((best.lag + median(best.ds)) * 1000), oct: best.oct, n: best.ds.length };
+      return { lag: Math.max(0, Math.round((best.lag + median(best.ds)) * 1000)), oct: best.oct, n: best.ds.length };
     }
     // 지연을 아직 모르거나, 친 음이 (옥타브를 빼고 봐도) 거의 다 짝이 없을 때만 다시 어림한다
     function tune(P) {
@@ -4058,13 +4059,8 @@
       (box.querySelector("g.page-margin") || box.querySelector("svg svg")).append(t);
     }
     function dimRow(r) {
-      sys[r].querySelectorAll("g.measure").forEach((m, k) => {
-        const no = cur.bars[cur.rows[r][0] + k].no;
-        const solo = no >= 97 && no <= 104;
-        [...m.children].filter((x) => x.classList.contains("staff")).forEach((x, i) => {
-          const h = solo ? ["R", "R", "L"][i] : ["R", "L", "B"][i];
-          x.classList.toggle("off", !st.hand.includes(h));
-        });
+      sys[r].querySelectorAll("g.measure").forEach((m) => {
+        [...m.children].filter((x) => x.classList.contains("staff")).forEach((x, i) => x.classList.toggle("off", !st.hand.includes("RL"[i] || "B")));
       });
     }
     function fillRow(r) {
@@ -4109,7 +4105,8 @@
       if (!has) return;
       cur.gt = cur.notes.map((n) => tOf(n[0]));
       cur.rowIdx = cur.rows.map(() => []);
-      cur.notes.forEach((n, i) => cur.rowIdx[rowOf(barIdxP(n[0]))].push(i));
+      // B(밴드 베이스와 겹쳐 안 치는 줄)는 악보에 그리지 않는다
+      cur.notes.forEach((n, i) => n[2] !== "B" && cur.rowIdx[rowOf(barIdxP(n[0]))].push(i));
       seer = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && fillRow(+e.target.dataset.r)), { root: stage, rootMargin: "100% 0px" });
       cur.rows.forEach((_, r) => {
         const b = document.createElement("div");
