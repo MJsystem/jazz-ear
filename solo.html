@@ -141,6 +141,7 @@ const HAND = { L: "왼손", R: "오른손" };
 /* ---- 저장. solo.st 의 이름을 바꾸면 사용자의 기록이 사라진다 */
 const S = Object.assign({ mode: "wait", lay: "L", fill: false, bpm: 60, rule: "note", up: false, click: true, num: true, blind: false, known: true, bars: null, count: 4, zoom: 1, loop: [0, 8], lag: null, lags: [], hist: [], pat: {} }, (() => { try { return JSON.parse(localStorage.getItem("solo.st")) } catch (e) {} })() || {});
 const save = () => { try { localStorage.setItem("solo.st", JSON.stringify(S)) } catch (e) {} };
+let heard = 0, heardN = 0; // 마지막으로 음이 들어온 때, 들어온 음의 수
 let song = null, run = null, pat = null, last = null, access = null, midiOn = false, anchor = null;
 const lagS = () => (S.lag || 0) / 1000;
 const mine = (n) => n[2] !== "X" && LAY[S.lay][2](n);
@@ -291,7 +292,7 @@ async function start() {
   if (S.mode === "demo" || S.fill || !midiOn) { if (!piano) say("피아노 소리를 받는 중이에요."); await pianoWait; if (id !== start.id || !ctx) return }
   newBus(); clean(); acts();
   const [from, to] = range();
-  run = { mode: S.mode, from, to, spb: 60 / S.bpm, bpm: S.bpm, laps: [], ns: song.notes.filter((n) => n[0] >= from - 0.001 && n[0] < to - 0.001 && n[2] !== "X"), all: song.notes.filter((n) => n[0] >= from - 0.001 && n[0] < to - 0.001) };
+  run = { h0: heardN, on: performance.now(), mode: S.mode, from, to, spb: 60 / S.bpm, bpm: S.bpm, laps: [], ns: song.notes.filter((n) => n[0] >= from - 0.001 && n[0] < to - 0.001 && n[2] !== "X"), all: song.notes.filter((n) => n[0] >= from - 0.001 && n[0] < to - 0.001) };
   if (S.mode === "wait") waitStart();
   else {
     if (S.num && nums) { await Promise.race([nums, new Promise((r) => setTimeout(r, 1500))]); if (id !== start.id || !run) return }
@@ -303,6 +304,7 @@ async function start() {
 function stop(quiet) {
   start.id = (start.id || 0) + 1;
   if (!run) return;
+  if (run.mode === "time" && !run.got && heardN - run.h0 >= 8 && performance.now() - run.on > 15000) note("nograde");
   const r = run; run = null; clearInterval(r.timer); clearTimeout(r.timer2);
   if (r.mode === "time" && !quiet) { const P = r.laps.at(-1), t = P && ctx.currentTime - P.t0 - lagS(); if (P && !P.done && P.keys.length >= 4 && t > 1) finish(r, P, t) }
   if (bus) newBus();
@@ -320,8 +322,21 @@ function addLap() {
   for (const n of run.ns) { const own = mine(n); if (run.mode === "demo" ? own || S.fill : S.fill && !own) P.ev.push({ t: t0 + (n[0] - run.from) * run.spb, f: (at) => strike(n[1], at, Math.min(ring(n), run.to - n[0] + 0.5) * run.spb, vol(n, own)) }) }
   P.ev.sort((a, b) => a.t - b.t); run.next = t0 + (run.to - run.from) * run.spb; run.laps.push(P); if (run.laps.length > 3) run.laps.shift();
 }
+/* 박자 맞추기는 색도 점수도 소리 시계로 잰다. 아이패드가 소리를 끊으면 시계가 서서 아무 말 없이 전부 멈춘다. 깨워 보고, 안 되면 소리를 새로 켜게 한다 */
+function stalled() {
+  const p = performance.now(), t = ctx.currentTime;
+  if (!run.clk || t !== run.clk.t) { run.clk = { t, p }; return false }
+  const w = p - run.clk.p;
+  if (w > 800 && !run.clk.woke) { run.clk.woke = 1; note("clock"); ctx.resume().catch(() => {}) }
+  if (w < 3000) return w > 800;
+  const old = ctx; stop(true); ctx = piano = pianoWait = bus = clk = null; old.close().catch(() => {});
+  say("아이패드가 소리를 멈춰서 채점도 멈췄어요. 시작을 다시 누르면 이어서 할 수 있어요.");
+  return true;
+}
+/* 채점이 멈춘 까닭을 나중에 가릴 수 있게 그때의 상태를 남기고 바로 보낸다 */
+function note(m) { window.earLog.add({ a: "solo", m, s: song.id, from: run && run.from, to: run && run.to, ctx: ctx && ctx.state, clock: ctx && +ctx.currentTime.toFixed(2), laps: run ? run.got || 0 : null, notes: run ? heardN - run.h0 : null, ago: heard ? Math.round((performance.now() - heard) / 1000) : null, ins: access ? [...access.inputs.values()].map((i) => i.name + ":" + i.state) : null }); window.earLog.flush() }
 function pump() {
-  if (!run) return;
+  if (!run || stalled()) return;
   const now = ctx.currentTime;
   for (const P of run.laps) while (P.i < P.ev.length && P.ev[P.i].t < now + 0.3) { const e = P.ev[P.i++]; if (e.t > now - 0.1) e.f(e.t) }
   if (S.loop && now > run.next - 0.4) addLap();
@@ -357,9 +372,9 @@ function key(m, v, at) {
 }
 /* 한 바퀴 내내 음이 안 들어왔다. 연결됨으로 보여도 신호가 끊겼을 수 있으니 조용히 넘기지 않고, 다시 연결해 본다 */
 function silent(r, P) {
-  if (!r.mute) { window.earLog.add({ a: "solo", m: "silent", s: song.id, from: r.from, to: r.to, laps: r.got || 0, ago: heard ? Math.round((performance.now() - heard) / 1000) : null, ins: access ? [...access.inputs.values()].map((i) => i.name + ":" + i.state) : null }); link(true) }
+  if (!r.mute) { note("silent"); link(true) }
   r.mute = (r.mute || 0) + 1;
-  say("이 바퀴에는 피아노 음이 하나도 안 들어왔어요. 치고 있었다면 연결이 끊긴 거예요. 블루투스 메뉴에서 피아노를 다시 골라 주세요.");
+  say("이 바퀴에는 피아노 음이 하나도 안 들어왔어요. 치고 있었다면 「다시 연결」을 눌러 주세요.");
   acts(["다시 연결", () => link(false)]);
 }
 function finish(r, P, upto) {
@@ -648,12 +663,11 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("visibilitychange", () => { if (document.hidden) stop() });
 
 /* ---- 피아노 연결 */
-let heard = 0; // 마지막으로 음이 들어온 때
 function bind() {
   const ins = [...access.inputs.values()].filter((i) => i.state !== "disconnected"), was = midiOn;
   for (const i of ins) i.onmidimessage = (e) => {
     const [s, n, v] = e.data; if ((s & 0xf0) !== 0x90 || !v) return;
-    heard = performance.now(); if (!run || !ctx) return;
+    heard = performance.now(); heardN++; if (!run || !ctx) return;
     const ago = e.timeStamp > 0 ? (performance.now() - e.timeStamp) / 1000 : 0;
     key(n, v, ctx.currentTime - (ago >= 0 && ago < 0.5 ? ago : 0));
   };
