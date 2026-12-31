@@ -99,8 +99,8 @@ ul{margin:0;padding-left:1.2em}
 <div class="drawer" id="dLay" hidden><div role="dialog" aria-modal="true" aria-label="내가 칠 것"><div class="dt"><h2>내가 칠 것</h2><button class="btn" type="button" data-close>닫기</button></div>
   <div class="opt" id="lays"></div><label class="ck"><input type="checkbox" id="fill">안 고른 음은 앱이 작게 쳐 주기</label></div></div>
 <div class="drawer" id="dBpm" hidden><div role="dialog" aria-modal="true" aria-label="빠르기"><div class="dt"><h2>빠르기</h2><button class="btn" type="button" data-close>닫기</button></div>
-  <div class="row"><span class="big" id="bpmOut"></span><span class="mut">BPM. 원곡은 95예요.</span></div><input type="range" id="bpm" min="30" max="110" step="1" aria-label="빠르기 BPM">
-  <div class="row" id="bpmBtns"><button class="btn" type="button" data-d="-5">−5</button><button class="btn" type="button" data-d="-1">−1</button><button class="btn" type="button" data-d="1">+1</button><button class="btn" type="button" data-d="5">+5</button><button class="btn" type="button" data-d="0">원곡 빠르기</button></div>
+  <div class="row"><span class="big" id="bpmOut"></span><span class="mut">BPM. 기준 음원(Vanilla Mood 연주)은 79쯤이에요. 게임에 나온 피아노 원곡은 95로 더 빨라요.</span></div><input type="range" id="bpm" min="30" max="110" step="1" aria-label="빠르기 BPM">
+  <div class="row" id="bpmBtns"><button class="btn" type="button" data-d="-5">−5</button><button class="btn" type="button" data-d="-1">−1</button><button class="btn" type="button" data-d="1">+1</button><button class="btn" type="button" data-d="5">+5</button><button class="btn" type="button" data-d="0">기준 음원 빠르기</button></div>
   <label class="ck"><input type="checkbox" id="up">박자 맞추기에서 90점을 넘으면 5씩 빠르게</label></div></div>
 <div class="drawer" id="dRule" hidden><div role="dialog" aria-modal="true" aria-label="채점 기준"><div class="dt"><h2>채점 기준</h2><button class="btn" type="button" data-close>닫기</button></div>
   <div class="opt" id="rules"><button type="button" data-v="note"><b>악보 그대로</b><span>적힌 음을 하나하나 봐요. 옥타브가 다르면 다른 음이에요.</span></button><button type="button" data-v="chord"><b>코드만 맞으면 OK</b><span>코드가 바뀔 때마다 그 코드의 음만 치면 맞아요. 순서, 옥타브, 자리바꿈은 달라도 돼요.</span></button></div></div></div>
@@ -128,7 +128,7 @@ ul{margin:0;padding-left:1.2em}
 (() => {
 "use strict";
 const $ = (id) => document.getElementById(id), J = window.Judge;
-const CATALOG = { id: "s-secondrun", v: 3, json: "songs/secondrun.json" }; // v 는 만드는 쪽(build_secondrun.py)과 같이 올린다
+const CATALOG = { id: "s-secondrun", v: 4, json: "songs/secondrun.json" }; // v 는 만드는 쪽(build_secondrun.py)과 같이 올린다
 const LAY = {
   M: ["멜로디만", "오른손 맨 위의 노래만 먼저 쳐요.", (n) => n[6] === "M"],
   MB: ["멜로디와 베이스", "노래에 왼손의 바닥 음만 얹어요.", (n) => n[6] === "M" || n[6] === "B"],
@@ -649,7 +649,7 @@ $("bRnd").onclick = () => song && rndGo(); $("rndNext").onclick = rndGo; $("rndE
 $("say4").onchange = (e) => { S.num = e.target.checked; save() };
 $("click").onchange = (e) => { S.click = e.target.checked; save() };
 $("bpm").oninput = (e) => setBpm(+e.target.value); $("bpm").onchange = () => setBpm(S.bpm, true);
-$("bpmBtns").onclick = (e) => { const b = e.target.closest("[data-d]"); if (b) setBpm(+b.dataset.d ? S.bpm + +b.dataset.d : song ? song.bpm : 95, true) };
+$("bpmBtns").onclick = (e) => { const b = e.target.closest("[data-d]"); if (b) setBpm(+b.dataset.d ? S.bpm + +b.dataset.d : song ? song.bpm : 79, true) };
 $("lens").onclick = (e) => { const b = e.target.closest("[data-n]"); if (b) { setLen(+b.dataset.n); close() } };
 $("dRange").addEventListener("click", (e) => { const b = e.target.closest("[data-shift]"); if (b) shift(+b.dataset.shift) });
 $("go").onclick = () => (run ? stop() : start());
@@ -694,7 +694,7 @@ async function load() {
   const tell = (t, b, f) => { if (song) return; $("setup").hidden = false; $("setupText").textContent = t; $("setupGo").hidden = !b; $("setupGo").textContent = b || ""; $("setupGo").onclick = f };
   if (!window.earLog.on()) return tell("이 기기에 기록 열쇠가 아직 없어요. 설정 맨 아래 「기록 자동으로 보내기」에 반주 연습에서 쓴 열쇠를 넣으면 악보를 바로 받아 와요.", "설정 열기", () => open("dSet"));
   tell("Second Run 악보를 받는 중이에요. 처음 한 번만 받아요.");
-  try { const d = await (await window.earLog.file(CATALOG.json)).json(); await dbDo("readwrite", (s) => s.put(d)); stop(true); show(d) } catch (e) { tell("악보를 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.", "다시 받기", load) }
+  try { const d = await (await window.earLog.file(CATALOG.json)).json(); await dbDo("readwrite", (s) => s.put(d)); stop(true); if (old && old.bpm !== d.bpm && S.bpm === old.bpm) { S.bpm = d.bpm; save() } show(d) } catch (e) { tell("악보를 받지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.", "다시 받기", load) }
 }
 addEventListener("earlog", load);
 renderDock(); renderSet(); load();
